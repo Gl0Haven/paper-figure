@@ -64,7 +64,19 @@ fig.same_size(nodes)                                            # 同排同尺�
 `\hat \bar \tilde \vec \dot`、`\mathrm{} \text{} \mathbf{}`、`\, \; \quad`。单字母斜体，多字母下标直立，关系符和二元运算符两侧自动留空，
 相邻上下标自动叠放（`w_k^{\top}`）。不支持的命令原样显示并被 lint 报 ERROR。
 
-## 领域部件
+## 科学对象与关系图元（2026-11-28）
+
+按 Design Spec 里写的科学对象形态选用；部件是实现手段，不是构图的起点。
+
+| 函数 | 画什么 |
+|---|---|
+| `group(fig, nodes, pad=3, label="(a) ...")` | 无边框分组：不可见的容器（供连线、lint、布局用），分组靠对齐和间距表达；`label` 放在下方居中。也可用 `panel(..., style="none")` 只画面板号 |
+| `brace(fig, a, b, side="above"/"below"/"left"/"right", depth=4, label=)` | 花括号，标出一段范围（几个 token、几层、一段时间） |
+| `vector(fig, x, y, n, cell=5, values=[0..1], horizontal=False, style=, label=)` | 向量画成 n 个格子；`values` 按强度着色（稀疏、one-hot、激活） |
+| `token_strip(fig, x, y, tokens, highlight={i: style})` | 一行字面 token（等宽），只给起作用的位置上底色；返回每个 token 的节点，可接线和括号 |
+| `distribution(fig, x, y, w, h, mu=, sigma=, style=)` | 一维分布曲线加基线；同一坐标里画两条表示偏移或收窄 |
+
+## 领域部件（惯例图型常用）
 
 | 函数 | 画什么 |
 |---|---|

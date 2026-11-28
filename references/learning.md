@@ -10,13 +10,28 @@
 "失败观察只用于防复发、规则可降级、复发优先补自动检查"借自 patent-drafting 的受控进化机制，但去掉了它的留出集/对抗集评估，
 因为画图的反馈来得快（每张图都能当场看到），不需要跨案件统计。
 
+## 0. 先分清学到的是哪一种东西（2026-11-28 重构）
+
+| 类别 | 例 | 记到哪里 | 能不能推广 |
+|---|---|---|---|
+| 客观缺陷 | 字号低于下限、线穿字、Type 3、图里有正文没有的数字 | `defect` | 能，复发就补自动检查 |
+| 作者偏好 | "全文统一 Times""配色我来定" | `observe --src explicit`，作者同意后 `promote` | 在作者说的范围内 |
+| 领域惯例 | 模型编辑方向的方法图常用冻结主干加放大层 | 参考图卡片（reference-study.md），必要时 `observe --src exemplar`，范围带领域 | 只在这个领域、这种图的角色 |
+| 条件化设计经验 | "分组靠对齐已经够时，去掉外框更清楚" | Design Spec 的违背记录；多次任务都成立再 `observe` | 写明条件后可以 |
+| 单次任务决定 | 这张 Figure 1 选了机制驱动构图、否了以输入序列为主角的构图 | `composition`（构图决定） | 不能，只作为以后的参考理由 |
+
+试用中最大的错误是把单次任务的拒绝推广成了全局规则（"首轮概念被否" → "主图默认沿用近邻骨架"）。记录时先问：这是哪一类？
+
+**范围。** scope 写成 `图的角色/会议/元素/领域`，例如 `method/acl/composition/model-editing`。领域可以是研究方向，也可以是科学对象
+（`signal-processing`、`graph`、`sequence`）。范围取窄：只在一次模型编辑方法图里观察到的，不要记成 `*/*/*`。
+
 ## 1. 画图前：读档案
 
 ```bash
-python ~/.claude/skills/paper-figure/scripts/profile.py context --type method --venue acl-2col
+python ~/.claude/skills/paper-figure/scripts/profile.py context --type method --venue acl-2col --domain model-editing
 ```
 
-输出五样东西，按顺序用：
+输出六样东西，按顺序用（第六样是以前的构图决定，只当参考理由）：
 1. 适用规则：照做。与会议硬性要求冲突时按会议。
 2. 以前出过的毛病：当作出图前的自查清单，逐条确认这张图没有再犯。
 3. 会议卡片：版宽、字号、字体、格式要求。
@@ -25,12 +40,13 @@ python ~/.claude/skills/paper-figure/scripts/profile.py context --type method --
 
 档案为空就按 `principles.md` 的通用规范画，不要因为没有档案而停下。
 
-## 2. 出图后：记缺陷
+## 2. 出图后：记缺陷（只记客观缺陷）
 
 每轮审查（critic.md 的 A/B/C/D）发现的问题，按类别记进缺陷台账。类别用短横线英文，例如：
 `text-too-small`、`too-many-words`、`wire-through-text`、`arrow-misses-border`、`near-misaligned`、`type3-font`、
-`raw-identifier`（`w_pack` 原样出现）、`requirement-not-prioritized`（需求没有取舍）、`number-not-in-paper`、`emoji-glyph`、`legend-mismatch`、`ui-card-look`、`color-only-encoding`、
-`example-dominates`（例子比方法更显眼）、`skeleton-clash`（骨架与最近邻工作撞车）。
+`raw-identifier`（`w_key` 原样出现）、`requirement-not-prioritized`（需求没有取舍）、`number-not-in-paper`、`emoji-glyph`、`legend-mismatch`、`ui-card-look`、`color-only-encoding`、
+`example-dominates`（例子比方法更显眼）。
+`ui-card-look`、`example-dominates`、`requirement-not-prioritized` 这类偏设计判断的类别可以记，但不补成自动检查，它们是否成立取决于构图（critic.md C 节）。
 
 ```bash
 python profile.py defect --cls text-too-small --desc "图内中位字号低于正文 0.45 倍" --example "overview_v2 4.5pt" --auto qa
@@ -43,7 +59,14 @@ python profile.py defect --same D1 --example "fig3 5.2pt"
   `qa_figure.py`（成品级），然后把台账里的 auto 改掉。这比在文档里多写一条"注意"可靠得多。
 - 改检查前先用历史图验证：新检查要能在出过问题的那张图上报出来，在 `examples/` 的两个示例上不误报。
 
-## 4. 从作者的修改里学偏好
+## 4. 从作者的修改和选择里学偏好
+
+作者接受或否掉一个构图时，记构图决定，理由比结果重要：
+
+```bash
+python profile.py composition --fig "Fig.1 构图 A" --drive object --status rejected   --reason "输入序列做主角看不出新增模块装在哪一层" --scope method/acl/composition/model-editing
+```
+
 
 信号按可靠程度：
 - explicit：作者说"以后都这样""不要再用 X"。可以直接升规则。

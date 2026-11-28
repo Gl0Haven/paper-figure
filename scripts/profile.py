@@ -6,9 +6,11 @@ so personal preferences never ship with the skill. Plain Markdown / JSON the aut
 
 Commands
     init                                   create the profile from the bundled template
-    context --type T [--venue V]           print what applies before drawing (rules, defect
-                                           checklist, venue card, exemplar fingerprints, samples)
-    observe --scope T/V/E --src SRC --pref TEXT [--example TEXT]
+    context --type T [--venue V] [--domain D]
+                                           print what applies before drawing (rules, defect
+                                           checklist, venue card, exemplar fingerprints, samples,
+                                           past composition decisions)
+    observe --scope T/V/E[/D] --src SRC --pref TEXT [--example TEXT]
     observe --same O7 [--example TEXT]     one more occurrence of an observation
     promote O7 [--pref TEXT]               observation -> rule (only after the author agrees)
     retire R3 --reason TEXT                stop applying a rule, keep it as history
@@ -16,11 +18,15 @@ Commands
     defect --same D4 [--example TEXT]      a defect class happened again
     exemplar NAME --json FP.json [--venue V] [--type T] [--note TEXT]
                                            register a reference figure's fingerprint
+    composition --fig NAME --drive DRIVE --status accepted|rejected --reason TEXT [--scope T/V/E/D]
+                                           record a composition the author accepted or rejected, and why
     list                                   counts, pending promotions, top defects
 
-Scope is type/venue/element, '*' = any. type: method | teaser | mechanism | pipeline | data | ...
-element: layout | text | color | line | math | icon | caption | * . SRC: user-edit, explicit,
-advisor, reviewer, exemplar, critic.
+Scope is type/venue/element/domain, '*' = any; a 3-part scope means domain '*'.
+type (the figure's role): method | teaser | mechanism | pipeline | data | ...
+element: layout | text | color | line | math | icon | caption | concept | composition | * .
+domain: research field or scientific object, e.g. model-editing, signal-processing, graph.
+SRC: user-edit, explicit, advisor, reviewer, exemplar, critic.
 """
 import argparse
 import datetime
@@ -52,12 +58,14 @@ def need_root():
 
 
 def read_lines(name):
-    return (ROOT / name).read_text(encoding="utf-8").splitlines()
+    f = ROOT / name
+    return f.read_text(encoding="utf-8").splitlines() if f.is_file() else []
 
 
 def write_lines(name, lines):
     path = ROOT / name
-    shutil.copyfile(path, path.with_suffix(".md.bak"))
+    if path.is_file():
+        shutil.copyfile(path, path.with_suffix(".md.bak"))
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -67,18 +75,22 @@ def next_id(lines, prefix):
 
 
 def norm_scope(scope):
-    parts = (scope.split("/") + ["*", "*", "*"])[:3]
-    return "/".join(p.strip() or "*" for p in parts)
+    raw = scope.split("/")
+    parts = (raw + ["*", "*", "*", "*"])[:4]
+    out = "/".join(p.strip() or "*" for p in parts)
+    return out[:-2] if len(raw) <= 3 and out.endswith("/*") else out   # keep old 3-part scopes as written
 
 
-def matches(scope, ftype, venue):
-    have = norm_scope(scope).split("/")
+def matches(scope, ftype, venue, domain=None):
+    have = (norm_scope(scope).split("/") + ["*"])[:4]
     want = (ftype or "*", venue or "*")
     ok_type = have[0] == "*" or want[0] == "*" or have[0].lower() == want[0].lower()
     # venue matches exactly or by family prefix (acl matches acl-2col)
     hv, wv = have[1].lower(), want[1].lower()
     ok_venue = hv == "*" or wv == "*" or wv == hv or wv.startswith(hv + "-")
-    return ok_type and ok_venue
+    hd, wd = have[3].lower(), (domain or "*").lower()
+    ok_domain = hd == "*" or wd == "*" or hd == wd
+    return ok_type and ok_venue and ok_domain
 
 
 def specificity(scope):
@@ -105,7 +117,7 @@ def cmd_context(a):
         if line.startswith("## 已停用"):
             break
         m = RULE_RX.match(line)
-        if m and matches(m.group(2), a.type, a.venue):
+        if m and matches(m.group(2), a.type, a.venue, a.domain):
             active.append((specificity(m.group(2)), m.group(5), line))
     print("## 适用规则（照做；越具体越优先，同等具体时新的优先）")
     for _, _, line in sorted(active, key=lambda x: (x[0], x[1]), reverse=True):
@@ -115,7 +127,7 @@ def cmd_context(a):
 
     pending = [l for l in read_lines("observations.md")
                if (m := OBS_RX.match(l)) and (int(m.group(3)) >= PROMOTE_AT or m.group(4) == "explicit")
-               and matches(m.group(2), a.type, a.venue)]
+               and matches(m.group(2), a.type, a.venue, a.domain)]
     if pending:
         print("\n## 待确认（问作者是否升为规则）")
         print("\n".join(pending))
@@ -143,6 +155,9 @@ def cmd_context(a):
         print(f"- {e['name']}  venue={e.get('venue') or '*'} type={e.get('type') or '*'}  {e['json']}  {e.get('note', '')}")
     if not sel:
         print("（无）")
+    comp = [l for l in read_lines("compositions.md") if (m := COMP_RX.match(l)) and matches(m.group(2), a.type, a.venue, a.domain)]
+    print("\n## 以前的构图决定（参考理由，不当作规则；不同领域、不同对象的图不要硬套）")
+    print("\n".join(comp[-10:]) or "（无）")
     samples = sorted(p for p in (ROOT / "samples").glob("*") if p.name != "README.md") if (ROOT / "samples").is_dir() else []
     print("\n## 作者认可过的图（风格样本，可用 fingerprint 对比）")
     print("\n".join(f"- {p}" for p in samples[:8]) or "（无）")
@@ -264,6 +279,24 @@ def cmd_exemplar(a):
     print(f"已登记参考图 {a.name} → {dst}")
 
 
+COMP_RX = re.compile(r"^- \[(C\d+)\] scope=(\S+) \| (.+)$")
+
+
+def cmd_composition(a):
+    need_root()
+    lines = read_lines("compositions.md")
+    if not lines:
+        lines = ["# 构图决定", "",
+                 "格式：`- [C编号] scope=图的角色/会议/元素/领域 | 图 | 驱动 | accepted 或 rejected | 理由 | 日期`。",
+                 "记录作者接受和否掉的构图及原因。这是一次任务的决定，不自动推广；同类决定在不同任务里反复出现，才考虑 observe。"]
+    cid = next_id(lines, "C")
+    line = (f"- [{cid}] scope={norm_scope(a.scope or 'method/*/composition')} | {one_line(a.fig)} | {one_line(a.drive)} | "
+            f"{a.status} | {one_line(a.reason)} | {today()}")
+    lines.append(line)
+    write_lines("compositions.md", lines)
+    print(line)
+
+
 def cmd_list(_):
     need_root()
     rules = [l for l in read_lines("rules.md") if RULE_RX.match(l)]
@@ -287,6 +320,7 @@ def main():
     c = sub.add_parser("context")
     c.add_argument("--type")
     c.add_argument("--venue")
+    c.add_argument("--domain")
     o = sub.add_parser("observe")
     o.add_argument("--scope")
     o.add_argument("--src")
@@ -311,10 +345,17 @@ def main():
     e.add_argument("--venue")
     e.add_argument("--type")
     e.add_argument("--note")
+    k = sub.add_parser("composition")
+    k.add_argument("--fig", required=True)
+    k.add_argument("--drive", required=True, help="convention | object | mechanism | evidence | other text")
+    k.add_argument("--status", required=True, choices=["accepted", "rejected"])
+    k.add_argument("--reason", required=True)
+    k.add_argument("--scope")
     sub.add_parser("list")
     a = ap.parse_args()
     {"init": cmd_init, "context": cmd_context, "observe": cmd_observe, "promote": cmd_promote,
-     "retire": cmd_retire, "defect": cmd_defect, "exemplar": cmd_exemplar, "list": cmd_list}[a.cmd](a)
+     "retire": cmd_retire, "defect": cmd_defect, "exemplar": cmd_exemplar, "composition": cmd_composition,
+     "list": cmd_list}[a.cmd](a)
 
 
 if __name__ == "__main__":

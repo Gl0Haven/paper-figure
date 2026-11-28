@@ -1674,6 +1674,143 @@ def legend(fig: Figure, x: float, y: float, items: Sequence[tuple[str, str, str]
     return cx if horizontal else cy
 
 
+
+# --------------------------------------------------------------------------------------
+# Scientific-object and relation primitives (2026-11-28). Use them when the Design Spec says an
+# object has this form; they are not a starting point for composition.
+# --------------------------------------------------------------------------------------
+def group(fig: Figure, nodes: Sequence[Node], *, pad: float = 3.0, label: str = "", name: str = "",
+          label_size: float | str = "label") -> Node:
+    """Borderless logical group: an invisible container around `nodes` (for connectors, lint and layout).
+    Grouping is shown by alignment and spacing, not by a frame. `label` (e.g. "(a) write") goes centred below."""
+    boxes = [(n.x, n.y, n.right, n.bottom) for n in nodes]
+    # include labels sitting right next to the members (e.g. a vector's caption), so the group label clears them
+    near = fig.body * 1.6
+    for t in fig.texts:
+        bx = t.bbox
+        if any(bx[0] < b[2] + near and bx[2] > b[0] - near and bx[1] < b[3] + near and bx[3] > b[1] - near for b in boxes[:len(nodes)]):
+            boxes.append(bx)
+    x0 = min(b[0] for b in boxes) - pad
+    y0 = min(b[1] for b in boxes) - pad
+    x1 = max(b[2] for b in boxes) + pad
+    y1 = max(b[3] for b in boxes) + pad
+    nd = Node(x0, y0, x1 - x0, y1 - y0, None, None, 0.0, 0.0, None, shape="none", name=name or label or "group",
+              z=-1.0, container=True)
+    fig.nodes.append(nd)
+    if label:
+        fig.text((x0 + x1) / 2, y1 + 1.0, label, size=label_size, anchor="middle", valign="top", owner=nd)
+    return nd
+
+
+def brace(fig: Figure, a: tuple[float, float], b: tuple[float, float], *, side: str = "above", depth: float = 4.0,
+          label: str = "", color: str = "muted", width: float = 0.6, name: str = "") -> Node:
+    """Curly brace spanning a->b (horizontal or vertical) that opens towards `side`
+    (above/below for horizontal spans, left/right for vertical ones). Labels what the span is."""
+    (xa, ya), (xb, yb) = a, b
+    col = fig.color(color)
+    horiz = abs(xb - xa) >= abs(yb - ya)
+    sgn = {"above": -1, "below": 1, "left": -1, "right": 1}[side]
+    d = depth * sgn
+    if horiz:
+        x0, x1 = sorted((xa, xb)); y = ya; m = (x0 + x1) / 2
+        path = (f"M {x0:.2f} {y:.2f} C {x0:.2f} {y + d * .55:.2f} {x0 + 2:.2f} {y + d * .5:.2f} {m - 2:.2f} {y + d * .5:.2f} "
+                f"C {m - .6:.2f} {y + d * .5:.2f} {m:.2f} {y + d * .7:.2f} {m:.2f} {y + d:.2f} "
+                f"C {m:.2f} {y + d * .7:.2f} {m + .6:.2f} {y + d * .5:.2f} {m + 2:.2f} {y + d * .5:.2f} "
+                f"C {x1 - 2:.2f} {y + d * .5:.2f} {x1:.2f} {y + d * .55:.2f} {x1:.2f} {y:.2f}")
+        tip = (m, y + d)
+        bb = (x0, min(y, y + d), x1, max(y, y + d))
+    else:
+        y0, y1 = sorted((ya, yb)); x = xa; m = (y0 + y1) / 2
+        path = (f"M {x:.2f} {y0:.2f} C {x + d * .55:.2f} {y0:.2f} {x + d * .5:.2f} {y0 + 2:.2f} {x + d * .5:.2f} {m - 2:.2f} "
+                f"C {x + d * .5:.2f} {m - .6:.2f} {x + d * .7:.2f} {m:.2f} {x + d:.2f} {m:.2f} "
+                f"C {x + d * .7:.2f} {m:.2f} {x + d * .5:.2f} {m + .6:.2f} {x + d * .5:.2f} {m + 2:.2f} "
+                f"C {x + d * .5:.2f} {y1 - 2:.2f} {x + d * .55:.2f} {y1:.2f} {x:.2f} {y1:.2f}")
+        tip = (x + d, m)
+        bb = (min(x, x + d), y0, max(x, x + d), y1)
+    fig.raw(f'<path d="{path}" fill="none" stroke="{col}" stroke-width="{width:.2f}" stroke-linecap="round"/>', bbox=bb)
+    nd = Node(bb[0], bb[1], bb[2] - bb[0], bb[3] - bb[1], None, None, 0.0, 0.0, None, shape="none",
+              name=name or label or "brace", allow_overlap=True)
+    fig.nodes.append(nd)
+    if label:
+        if horiz:
+            fig.text(tip[0], tip[1] + (-1.2 if sgn < 0 else 1.2), label, size="small", color="body", anchor="middle",
+                     valign="baseline" if sgn < 0 else "top")
+        else:
+            fig.text(tip[0] + (-1.5 if sgn < 0 else 1.5), tip[1], label, size="small", color="body",
+                     anchor="end" if sgn < 0 else "start", valign="middle")
+    return nd
+
+
+def vector(fig: Figure, x: float, y: float, n: int, *, cell: float = 5.0, values: Sequence[float] | None = None,
+           horizontal: bool = False, style: str = "a", label: str = "", name: str = "") -> Node:
+    """A vector drawn as n cells (column by default). values in [0, 1] shade each cell from white to the
+    style's edge colour (use it when the entries matter, e.g. a sparse or one-hot vector)."""
+    w, h = (cell * n, cell) if horizontal else (cell, cell * n)
+    st = fig.style(style)
+    edge = st["stroke"] or fig.pal["border"]
+    nd = Node(x, y, w, h, "#FFFFFF", edge, 0.5, 0.0, None, name=name or label or "vector")
+    fig.nodes.append(nd)
+    s = []
+    for i in range(n):
+        cx0, cy0 = (x + i * cell, y) if horizontal else (x, y + i * cell)
+        v = values[i] if values is not None and i < len(values) else None
+        fill = mix("#FFFFFF", edge, max(0.0, min(1.0, v)) * 0.85) if v is not None else (st["fill"] or "#FFFFFF")
+        s.append(f'<rect x="{cx0:.2f}" y="{cy0:.2f}" width="{cell:.2f}" height="{cell:.2f}" fill="{fill}" '
+                 f'stroke="{edge}" stroke-width="0.35"/>')
+    nd.extra_svg.append((0.1, "".join(s)))
+    if label:
+        if horizontal:
+            fig.text(x - 1.5, y + h / 2, label, anchor="end", valign="middle")
+        else:
+            fig.text(x + w / 2, y + h + 1.2, label, anchor="middle", valign="top")
+    return nd
+
+
+def token_strip(fig: Figure, x: float, y: float, tokens: Sequence[str], *, highlight: dict | None = None,
+                size: float | str = "code", gap: float = 1.2, pad: float = 1.2, name: str = "") -> list[Node]:
+    """A sequence of literal tokens (monospace). highlight={index: style} tints those tokens only; the rest stay
+    unframed. Returns one node per token so wires and braces can attach to individual positions."""
+    sz = fig._sz(size)
+    hl = highlight or {}
+    nodes, cx = [], x
+    for i, tok in enumerate(tokens):
+        tw = text_width(tok, sz, fam="mono")
+        st = fig.style(hl[i]) if i in hl else None
+        nd = Node(cx, y, tw + 2 * pad, sz * 1.35, st["fill"] if st else None, None, 0.0, 1.0, None,
+                  name=f"{name or 'tok'}{i}", allow_overlap=True)
+        fig.nodes.append(nd)
+        fig.text(cx + pad, y + sz * 1.35 / 2, tok, size=sz, fam="mono", valign="middle",
+                 color=st["text"] if st else "ink", owner=nd)
+        nodes.append(nd)
+        cx += tw + 2 * pad + gap
+    return nodes
+
+
+def distribution(fig: Figure, x: float, y: float, w: float, h: float, *, mu: float = 0.5, sigma: float = 0.15,
+                 style: str = "a", filled: bool = True, baseline: bool = True, name: str = "") -> Node:
+    """A 1-D density (Gaussian with mean mu and std sigma, both as fractions of w) sitting on a baseline.
+    For 'distribution shifts / narrows' relations; draw two in the same axes to compare."""
+    st = fig.style(style)
+    edge = st["stroke"] or fig.pal["line"]
+    pts = []
+    for i in range(61):
+        t = i / 60
+        val = math.exp(-0.5 * ((t - mu) / max(sigma, 1e-3)) ** 2)
+        pts.append((x + t * w, y + h - val * h * 0.95))
+    d = "M " + " L ".join(f"{px:.2f} {py:.2f}" for px, py in pts)
+    s = []
+    if filled:
+        s.append(f'<path d="{d} L {x + w:.2f} {y + h:.2f} L {x:.2f} {y + h:.2f} Z" fill="{st["fill"] or mix(edge, "#FFFFFF", .8)}" stroke="none"/>')
+    s.append(f'<path d="{d}" fill="none" stroke="{edge}" stroke-width="0.75"/>')
+    if baseline:
+        s.append(f'<line x1="{x:.2f}" y1="{y + h:.2f}" x2="{x + w:.2f}" y2="{y + h:.2f}" stroke="{fig.pal["line"]}" stroke-width="0.5"/>')
+    fig.raw("".join(s), z=0.2, bbox=(x, y, x + w, y + h))
+    nd = Node(x, y, w, h, None, None, 0.0, 0.0, None, shape="none", name=name or "distribution", allow_overlap=True)
+    fig.nodes.append(nd)
+    return nd
+
+
 __all__ = ["Figure", "Node", "Port", "VENUES", "make_palette", "mix", "contrast", "text_width", "parse_rich",
            "icon", "badge", "layer_stack", "zoom_cone", "stacked_cards", "matrix_grid", "lora", "gate_track",
-           "code_card", "legend", "svg_to_pdf", "find_browser"]
+           "code_card", "legend", "group", "brace", "vector", "token_strip", "distribution",
+           "svg_to_pdf", "find_browser"]

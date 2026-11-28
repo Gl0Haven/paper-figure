@@ -11,13 +11,14 @@ from figkit import Figure, layer_stack, lora, zoom_cone, code_card, icon, badge,
 
 ## 画布
 
-`Figure(venue, *, width_in=None, height_in=None, palette="tol", body=None, floor=None, corner=2.0)`
+`Figure(venue, *, width_in=None, height_in=None, palette="tol", body=None, floor=None, corner=2.0, text_font=None)`
 
 - 单位 pt，原点左上。`fig.W` 是栏宽；`height_in=None` 时高度按内容自动收紧。
 - `venue`：`acl-1col acl-2col neurips iclr icml-1col icml-2col cvpr-1col cvpr-2col ieee-1col ieee-2col nature-1col nature-2col elsevier-1col elsevier-2col slide-16x9`；
   其他尺寸用 `width_in=`。
 - 字号角色 `fig.size`：`panel`（正文+1）、`title`、`label`（=正文）、`small`、`code`、`tiny`（=下限）。参数里写角色名，不写数字。
 - 调色板：`tol`（默认）、`okabe`、`mono`（单强调色）、`warm`；`Figure(..., a="#336699")` 覆盖单个强调色。
+- 文字字体 `text_font`：默认 `"serif"`，全部标签用 Times New Roman（与论文正文一致）；Nature 预设默认 `"sans"`（Arial）。API 里 `fam="sans"` 表示"标签字体"，实际字体由各 `Figure` 实例的 `text_font` 决定；数学始终用衬线，`fam="mono"` 只给字面代码。不同 `Figure` 实例之间互不覆盖；独立调用 `text_width(..., text_font=...)` 默认为 `"serif"`，图内测量优先用 `fig.text_width(...)`。
 
 ## 节点
 
@@ -28,6 +29,7 @@ from figkit import Figure, layer_stack, lora, zoom_cone, code_card, icon, badge,
 | `fig.panel(x, y, w, h, "(a)", "Title", note=)` | 面板框（容器）；`fig.frame_title_height()` 是标题占用的高度；面板高度可事后改 `panel.h = ...` |
 | `fig.op(cx, cy, "+", style=)` | 圆形算子（`+ × ⊕ ⊗`），端口在圆周上 |
 | `fig.text(x, y, content, *, size, color, bold, anchor, valign, fam)` | 自由文字；多行用 `\n` |
+| `fig.image(x, y, w, h, path, *, border=None, rx=0.0, name="")` | 嵌入无字精细视觉子模块（PNG/JPG/WebP），返回可连接端口和可移动的 `Node`，印刷等效分辨率要求 ≥ 300 dpi |
 
 样式 `style`：`plain frozen panel ghost none`，强调 `a b c d`、浅色 `a-soft`、实心 `a!`，判定 `ok err ok-soft err-soft`。
 
@@ -80,11 +82,11 @@ fig.same_size(nodes)                                            # 同排同尺�
 ## 检查与导出
 
 ```python
-fig.lint()                      # 打印 ERROR/WARN/INFO，返回列表
-fig.export(out_dir / "overview")  # 写 overview.svg/.pdf/.png；有 ERROR 拒绝导出，草稿用 strict=False
+fig.lint()                                          # 打印 ERROR/WARN/INFO，返回列表
+fig.export(out_dir / "overview", allow_raster=None) # 写 .svg/.pdf/.png；有 ERROR 拒绝导出，用过 fig.image() 时默认允许嵌入栅格
 ```
 
-导出后再跑 `qa_figure.py`（见 critic.md）。
+导出后再跑 `qa_figure.py <fig.pdf> --venue <预设> --out <qa>`（混合构图加 `--allow-raster`），除了 `preview.png` / `gray.png` / `tiles/` 外会自动产出遮去全部文字的 `notext.png`，以及 `box_fill_colors` / `colored_area_pct` / `font_classes` 统计（见 critic.md）。
 
 ## 可编辑 Office 版（`scripts/office_export.py`）
 
@@ -99,6 +101,7 @@ fig.export(out_dir / "overview", office=("pptx", "vsdx"))   # 另写 overview.pp
 | 两端落在框边中点的直线 | 连接符，粘在矩形上（拖动框线会跟着走；圆形算子不粘） | 动态连接线，粘在形状上 |
 | 折线连线 | 精确折线 + 箭头（不粘，挪框后需手动改线） | 同左 |
 | 图标、适配器、缩放锥、矩阵（raw SVG） | 任意多边形 | 折线 / 多边形 |
+| `fig.image(...)` 视觉子模块 | 原生嵌入图片（与边框同组） | `Import` 嵌入图片（与边框同组） |
 
 回读检查：用 Office 自己渲染成 PDF，再与 figkit 的 PDF 按文字逐行比位置：
 

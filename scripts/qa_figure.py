@@ -85,6 +85,19 @@ def hue_families(colors) -> int:
     return len(fams)
 
 
+def _rgb_hex(c) -> str:
+    return "#" + "".join(f"{max(0, min(255, round(float(v) * 255))):02X}" for v in c[:3])
+
+
+def _font_class(font_name: str) -> str:
+    n = font_name.lower()
+    if any(k in n for k in ("consola", "courier", "mono", "menlo", "fira", "dejavusansmono", "cour")):
+        return "mono"
+    if any(k in n for k in ("arial", "helvetica", "sans", "calibri", "verdana", "segoe", "inter", "helv")):
+        return "sans"
+    return "serif"
+
+
 def audit(pdf: pathlib.Path, venue: str | None, out: pathlib.Path | None, allow_raster: bool,
           floor: float | None, target_w_in: float | None) -> dict:
     doc = fitz.open(pdf)
@@ -111,10 +124,30 @@ def audit(pdf: pathlib.Path, venue: str | None, out: pathlib.Path | None, allow_
         if ext in ("", "n/a") and ftype not in ("Type3",):
             W(f"font {basefont} may not be embedded")
 
-    # images
+    # images (hybrid visual modules / photos)
     imgs = page.get_images(full=True)
+    min_raster_dpi = None
+    if imgs:
+        dpis = []
+        for img in imgs:
+            xref, iw, ih = img[0], img[2], img[3]
+            rects_im = page.get_image_rects(xref)
+            if not rects_im:
+                continue
+            for r_im in rects_im:
+                w_in = max(r_im.width * scale / 72.0, 1e-6)
+                h_in = max(r_im.height * scale / 72.0, 1e-6)
+                dpis.append(min(iw / w_in, ih / h_in))
+        if dpis:
+            min_raster_dpi = min(dpis)
+            if min_raster_dpi < 200.0:
+                E(f"raster image effective resolution {min_raster_dpi:.0f} dpi < 200 dpi at print size")
+            elif min_raster_dpi < 300.0:
+                W(f"raster image effective resolution {min_raster_dpi:.0f} dpi < 300 dpi (recommended >= 300 dpi)")
     if imgs and not allow_raster:
-        W(f"{len(imgs)} raster image(s) inside the figure; fine for photos, not for diagram parts")
+        dpi_note = f" (min {min_raster_dpi:.0f} dpi)" if min_raster_dpi is not None else ""
+        W(f"{len(imgs)} raster image(s) embedded{dpi_note}; pass --allow-raster for intentional hybrid visual modules or photos, "
+          f"and confirm all text/arrows remain pure vector")
 
     spans = spans_of(page)
     sizes = [s["size"] * scale for s in spans]
@@ -159,25 +192,43 @@ def audit(pdf: pathlib.Path, venue: str | None, out: pathlib.Path | None, allow_
     if ov:
         E(f"{len(ov)} overlapping text pair(s): " + "; ".join(ov[:6]))
 
-    # drawings: lines through text, text spilling from rectangles, colours, stroke widths
+    # drawings: lines through text, text spilling from rectangles, colours, fill count, fill area, stroke widths
     drawings = page.get_drawings()
     segs, rects, colors, widths = [], [], [], []
+    all_fills, box_fills = set(), set()
+    colored_area = 0.0
+    page_area = max(pw * ph, 1e-6)
     for d in drawings:
+        r = d["rect"]
+        r_area = max(0.0, r.width) * max(0.0, r.height)
+        is_bg = r_area >= 0.98 * page_area
         if d.get("color") is not None:
             colors.append(d["color"])
             if d.get("width"):
                 widths.append(d["width"] * scale)
         if d.get("fill") is not None:
-            colors.append(d["fill"])
+            fc = d["fill"]
+            fhex = _rgb_hex(fc)
+            items = d["items"]
+            # Chromium PDF export decomposes dashed strokes into open multi-segment filled paths;
+            # skip those when measuring real container/box fill count and chromatic fill area.
+            is_stroke_decomp = (d.get("closePath") is False and len(items) > 20) or min(r.width, r.height) < 1.5
+            if not (is_bg and fhex == "#FFFFFF") and not is_stroke_decomp:
+                colors.append(fc)
+                all_fills.add(fhex)
+                if r_area >= 25.0 and fhex != "#FFFFFF":
+                    box_fills.add(fhex)
+                _, lum, sat = colorsys.rgb_to_hls(*fc[:3])
+                if sat > 0.15 and 0.10 < lum < 0.97:
+                    colored_area += min(r_area, page_area)
         for it in d["items"]:
             if it[0] == "l" and d.get("color") is not None:
                 segs.append((it[1], it[2]))
             elif it[0] == "re":
-                r = it[1]
-                if r.width > 4 and r.height > 4:
-                    rects.append((r.x0, r.y0, r.x1, r.y1))
-        r = d["rect"]
-        if d.get("fill") is not None and d.get("closePath", True) and r.width > 6 and r.height > 6:
+                r_re = it[1]
+                if r_re.width > 4 and r_re.height > 4:
+                    rects.append((r_re.x0, r_re.y0, r_re.x1, r_re.y1))
+        if d.get("fill") is not None and d.get("closePath", True) and r.width > 6 and r.height > 6 and not is_bg:
             rects.append((r.x0, r.y0, r.x1, r.y1))
     crossed = []
     for s in spans:
@@ -205,6 +256,21 @@ def audit(pdf: pathlib.Path, venue: str | None, out: pathlib.Path | None, allow_
     nh = hue_families(colors)
     if nh > 4:
         W(f"{nh} accent hue families; a method figure rarely needs more than 3 plus verdict colours")
+    colored_area_pct = round(100.0 * colored_area / page_area, 1)
+    if len(box_fills) > 8:
+        W(f"{len(box_fills)} distinct box/surface fill colors (all fills: {len(all_fills)}); keep <= 8")
+    if colored_area_pct > 20.0:
+        W(f"chromatic fill area is {colored_area_pct:.1f}% of canvas; keep tinting restrained (white ground + focal accents)")
+
+    font_chars = {"serif": 0, "sans": 0, "mono": 0}
+    for s in spans:
+        font_chars[_font_class(s["font"])] += len(s["text"].strip())
+    non_mono = font_chars["serif"] + font_chars["sans"]
+    if non_mono > 0 and font_chars["serif"] >= 20 and font_chars["sans"] >= 20:
+        spct = 100.0 * font_chars["serif"] / non_mono
+        npct = 100.0 * font_chars["sans"] / non_mono
+        if spct >= 10.0 and npct >= 10.0:
+            W(f"mixed label font families (serif {spct:.0f}% + sans {npct:.0f}%); use one text family across labels and math")
 
     words = sum(len(s["text"].split()) for s in spans)
     area_in2 = (pw * scale / 72) * (ph * scale / 72)
@@ -213,15 +279,25 @@ def audit(pdf: pathlib.Path, venue: str | None, out: pathlib.Path | None, allow_
         "scale_to_column": round(scale, 3),
         "font_pt_final": [round(min(sizes), 2), round(med, 2), round(max(sizes), 2)] if sizes else None,
         "fonts": sorted({s["font"] for s in spans}),
+        "font_classes": {k: v for k, v in font_chars.items() if v > 0},
         "text_spans": len(spans), "words": words, "words_per_in2": round(words / max(area_in2, 1e-6), 1),
-        "hue_families": nh, "raster_images": len(imgs),
+        "hue_families": nh, "box_fill_colors": len(box_fills), "all_fill_colors": len(all_fills),
+        "colored_area_pct": colored_area_pct, "raster_images": len(imgs),
         "stroke_pt_median": round(statistics.median(widths), 2) if widths else None,
     }
+    if min_raster_dpi is not None:
+        res["info"]["raster_min_dpi"] = round(min_raster_dpi, 0)
 
     if out:
         out.mkdir(parents=True, exist_ok=True)
         page.get_pixmap(dpi=300, alpha=False).save(out / "preview.png")
         page.get_pixmap(dpi=150, alpha=False, colorspace=fitz.csGRAY).save(out / "gray.png")
+        nt_doc = fitz.open(pdf)
+        nt_page = nt_doc[0]
+        nt_page.add_redact_annot(nt_page.rect, fill=False)
+        nt_page.apply_redactions(images=fitz.PDF_REDACT_IMAGE_NONE, graphics=fitz.PDF_REDACT_LINE_ART_NONE)
+        nt_page.get_pixmap(dpi=200, alpha=False).save(out / "notext.png")
+        nt_doc.close()
         tdir = out / "tiles"
         tdir.mkdir(exist_ok=True)
         tile_w = 1.6 * 72 / scale

@@ -41,13 +41,14 @@ FONT_NAME = {"sans": "Arial", "serif": "Times New Roman", "mono": "Consolas"}
 # ------------------------------------------------------------------------------------------
 @dataclass
 class Shape:
-    kind: str                      # rect | oval | poly
+    kind: str                      # rect | oval | poly | image
     x: float = 0.0
     y: float = 0.0
     w: float = 0.0
     h: float = 0.0
     rx: float = 0.0
     paths: list = field(default_factory=list)   # poly: [(points, closed)]
+    image_path: str | None = None
     fill: str | None = None
     stroke: str | None = None
     sw: float = 0.6
@@ -312,9 +313,18 @@ def build_ir(fig: Figure) -> tuple[list[Shape], list[Text], list[Wire]]:
                                 dash=nd.dashed, z=nd.z, order=order, group=k, node_id=k))
             order += 1
         for z, svg in nd.extra_svg:
+            if "<image " in svg:
+                continue
             got = svg_snippet_shapes(svg, nd.z + z, k, order)
             order += len(got)
             shapes += got
+    for im in getattr(fig, "images", ()):
+        nd = im["node"]
+        k = nid.get(id(nd))
+        borderless = nd.fill is None and nd.stroke is None
+        shapes.append(Shape("image", nd.x, nd.y, nd.w, nd.h, image_path=im["path"], z=im["z"],
+                            order=order, group=k, node_id=(k if borderless else None)))
+        order += 1
     for z, svg, _ in fig.raws:
         got = svg_snippet_shapes(svg, z, None, order)
         order += len(got)
@@ -434,6 +444,12 @@ def to_pptx(fig: Figure, path: str | pathlib.Path) -> pathlib.Path:
     for _, kind, it in keyed:
         if kind == "s":
             tgt = container(it.group)
+            if it.kind == "image" and it.image_path:
+                shp = tgt.add_picture(it.image_path, Emu(round(it.x * E)), Emu(round(it.y * E)),
+                                      Emu(round(it.w * E)), Emu(round(it.h * E)))
+                if it.node_id is not None:
+                    node_shape[it.node_id] = shp
+                continue
             if it.kind in ("rect", "oval"):
                 if it.kind == "oval":
                     st = MSO_SHAPE.OVAL
@@ -608,6 +624,17 @@ def to_vsdx(fig: Figure, path: str | pathlib.Path, *, pdf: str | pathlib.Path | 
                     flush_group(current)
                 current = g
             if kind == "s":
+                if it.kind == "image" and it.image_path:
+                    shp = page.Import(it.image_path)
+                    shp.CellsU("Width").FormulaU = f"{it.w:.3f} pt"
+                    shp.CellsU("Height").FormulaU = f"{it.h:.3f} pt"
+                    shp.CellsU("PinX").FormulaU = f"{it.x + it.w / 2:.3f} pt"
+                    shp.CellsU("PinY").FormulaU = f"{H - (it.y + it.h / 2):.3f} pt"
+                    if it.node_id is not None:
+                        node_shape[it.node_id] = shp
+                    if it.group is not None:
+                        members.setdefault(it.group, []).append(shp)
+                    continue
                 if it.kind == "rect":
                     shp = page.DrawRectangle(I(it.x), Y(it.y + it.h), I(it.x + it.w), Y(it.y))
                     style(shp, it.fill, it.stroke, it.sw, it.dash, it.rx)

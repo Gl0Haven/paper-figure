@@ -21,6 +21,7 @@ insert it and "Convert to Shape" for hand tweaks.
 """
 from __future__ import annotations
 
+import base64
 import colorsys
 import html
 import math
@@ -53,8 +54,8 @@ VENUES: dict[str, dict] = {
     "cvpr-2col":    dict(width=6.875, body=7.0, floor=6.0, script=4.5),
     "ieee-1col":    dict(width=3.50,  body=8.0, floor=7.0, script=5.5),
     "ieee-2col":    dict(width=7.16,  body=8.0, floor=7.0, script=5.5),
-    "nature-1col":  dict(width=3.50,  body=6.5, floor=5.0, script=4.5),
-    "nature-2col":  dict(width=7.20,  body=6.5, floor=5.0, script=4.5),
+    "nature-1col":  dict(width=3.50,  body=6.5, floor=5.0, script=4.5, text_font="sans"),
+    "nature-2col":  dict(width=7.20,  body=6.5, floor=5.0, script=4.5, text_font="sans"),
     "elsevier-1col": dict(width=3.54, body=7.0, floor=6.0, script=4.5),
     "elsevier-2col": dict(width=7.48, body=7.0, floor=6.0, script=4.5),
     "slide-16x9":   dict(width=13.33, body=18.0, floor=14.0, script=11.0),
@@ -146,6 +147,10 @@ _BASE14 = {
 _FONT_DIRS = [pathlib.Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts",
               pathlib.Path("/usr/share/fonts/truetype/msttcorefonts"), pathlib.Path("/Library/Fonts")]
 _font_cache: dict = {}
+
+# House style: label text ("sans" in the API) maps to each Figure's text_font ("serif" Times by
+# default, or "sans" Arial for Nature presets). Passed per Figure instance rather than mutated globally
+# so creating multiple Figures in one process never changes an earlier Figure or standalone measurement.
 
 
 def _font(fam: str, bold: bool, italic: bool) -> fitz.Font:
@@ -313,7 +318,8 @@ def _parse_math(src: str, i: int, scale: float, shift: float, bold: bool, stop: 
     return runs, i
 
 
-def parse_rich(text: str, *, fam: str = "sans", bold: bool = False, italic: bool = False) -> list[Run]:
+def parse_rich(text: str, *, fam: str = "sans", bold: bool = False, italic: bool = False,
+               text_font: str = "serif") -> list[Run]:
     runs: list[Run] = []
     parts = text.replace("\\$", "\x00").split("$")
     for k, part in enumerate(parts):
@@ -325,6 +331,9 @@ def parse_rich(text: str, *, fam: str = "sans", bold: bool = False, italic: bool
         else:
             mr, _ = _parse_math(part, 0, 1.0, 0.0, bold, None)
             runs += mr
+    for r in runs:
+        if r.fam == "sans":
+            r.fam = text_font
     merged: list[Run] = []
     for r in runs:
         if merged and not r.back and (merged[-1].fam, merged[-1].bold, merged[-1].italic, merged[-1].scale, merged[-1].shift) == \
@@ -368,9 +377,10 @@ def runs_width(runs: Sequence[Run], size: float) -> float:
     return layout_runs(runs, size)[1]
 
 
-def text_width(text: str, size: float, *, fam: str = "sans", bold: bool = False, italic: bool = False) -> float:
-    return max((runs_width(parse_rich(line, fam=fam, bold=bold, italic=italic), size) for line in text.split("\n")),
-               default=0.0)
+def text_width(text: str, size: float, *, fam: str = "sans", bold: bool = False, italic: bool = False,
+               text_font: str = "serif") -> float:
+    return max((runs_width(parse_rich(line, fam=fam, bold=bold, italic=italic, text_font=text_font), size)
+                for line in text.split("\n")), default=0.0)
 
 
 # --------------------------------------------------------------------------------------
@@ -524,7 +534,8 @@ class Figure:
 
     def __init__(self, venue: str | None = None, *, width_in: float | None = None, height_in: float | None = None,
                  palette: str = "tol", body: float | None = None, floor: float | None = None,
-                 corner: float = 2.0, margin: float = 1.5, **palette_override: str) -> None:
+                 corner: float = 2.0, margin: float = 1.5, text_font: str | None = None,
+                 **palette_override: str) -> None:
         spec = dict(VENUES.get(venue, {})) if venue else {}
         if venue and venue not in VENUES:
             raise KeyError(f"unknown venue {venue!r}; choose from {sorted(VENUES)} or pass width_in")
@@ -533,6 +544,10 @@ class Figure:
         if width_in is None:
             raise ValueError("pass venue= or width_in=")
         self.venue = venue
+        # text_font: "serif" (Times, default) or "sans" (Arial; Nature presets). Math stays serif, code mono.
+        self.text_font = text_font or spec.get("text_font", "serif")
+        if self.text_font not in ("serif", "sans"):
+            raise ValueError("text_font must be 'serif' or 'sans'")
         self.W = float(width_in) * 72.0
         self.H = float(height_in) * 72.0 if height_in else None
         self.body = float(body or spec.get("body", 7.0))
@@ -545,8 +560,13 @@ class Figure:
         self.texts: list[TextItem] = []
         self.conns: list[Connector] = []
         self.raws: list[tuple[float, str, BBox | None]] = []
+        self.images: list[dict] = []
         self.size = {"panel": self.body + 1.0, "title": self.body, "label": self.body,
                      "small": max(self.floor, self.body - 1.0), "code": self.body - 0.5, "tiny": self.floor}
+
+    def text_width(self, text: str, size: float, *, fam: str = "sans", bold: bool = False,
+                   italic: bool = False) -> float:
+        return text_width(text, size, fam=fam, bold=bold, italic=italic, text_font=self.text_font)
 
     # ---- helpers ----------------------------------------------------------------
     def _sz(self, size: float | str) -> float:
@@ -605,7 +625,7 @@ class Figure:
             y0 = y
         items = []
         for k, line in enumerate(lines):
-            runs = parse_rich(line, fam=fam, bold=bold, italic=italic)
+            runs = parse_rich(line, fam=fam, bold=bold, italic=italic, text_font=self.text_font)
             w = runs_width(runs, sz)
             lx = x - (w / 2 if anchor == "middle" else w if anchor == "end" else 0)
             it = TextItem(lx, y0 + k * line_gap * sz, runs, sz, col, owner=owner, halo=halo, width=w, name=name)
@@ -632,8 +652,8 @@ class Figure:
         bsz = self._sz(size)
         lines_t = title.split("\n") if title else []
         lines_b = text.split("\n") if text else []
-        tw = max([text_width(l, tsz, bold=True, fam=fam if not title else "sans") for l in lines_t] +
-                 [text_width(l, bsz, fam=fam) for l in lines_b] + [0.0])
+        tw = max([self.text_width(l, tsz, bold=True, fam=fam if not title else "sans") for l in lines_t] +
+                 [self.text_width(l, bsz, fam=fam) for l in lines_b] + [0.0])
         th = (len(lines_t) * tsz + len(lines_b) * bsz) * 1.18 - (0.18 * (tsz if lines_t else bsz) if (lines_t or lines_b) else 0)
         if w is None:
             w = max(tw + 2 * pad[0], min_w)
@@ -698,6 +718,34 @@ class Figure:
 
     def raw(self, svg: str, *, z: float = 0.5, bbox: BBox | None = None) -> None:
         self.raws.append((z, svg, bbox))
+
+    def image(self, x: float, y: float, w: float, h: float, path: str | pathlib.Path, *,
+              preserve: str = "xMidYMid meet", border: str | None = None, stroke_w: float = 0.5,
+              rx: float = 0.0, z: float = 0.0, name: str = "", allow_overlap: bool = False) -> Node:
+        """Embed a visual asset (PNG/JPG/WebP) as a Node so connectors, move(), and vector overlays attach cleanly."""
+        p = pathlib.Path(path).resolve()
+        if not p.is_file():
+            raise FileNotFoundError(f"image not found: {p}")
+        ext = p.suffix.lower()
+        mime = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}.get(ext)
+        if mime is None:
+            raise ValueError(f"unsupported raster image extension {ext!r}; use .png/.jpg/.webp")
+        pix = fitz.Pixmap(str(p))
+        px_w, px_h = int(pix.width), int(pix.height)
+        pix = None
+        eff_dpi = min(px_w / max(w / 72.0, 1e-6), px_h / max(h / 72.0, 1e-6))
+        b64 = base64.b64encode(p.read_bytes()).decode("ascii")
+        stroke_col = self.color(border) if border else None
+        nd = Node(x, y, w, h, None, stroke_col, stroke_w, rx, None, shape="rect",
+                  name=name or p.stem, z=z, allow_overlap=allow_overlap)
+        nd.extra_svg.append((-0.01, (
+            f'<image x="{x:.2f}" y="{y:.2f}" width="{w:.2f}" height="{h:.2f}" '
+            f'preserveAspectRatio="{html.escape(preserve)}" href="data:{mime};base64,{b64}"/>'
+        )))
+        self.nodes.append(nd)
+        self.images.append({"node": nd, "path": str(p), "px_w": px_w, "px_h": px_h,
+                            "eff_dpi": eff_dpi, "z": z - 0.01})
+        return nd
 
     # ---- connectors ---------------------------------------------------------------
     def connect(self, src, dst, *, src_side: str | None = None, dst_side: str | None = None, route: str = "auto",
@@ -1262,7 +1310,7 @@ class Figure:
             E(f"content {tuple(round(v, 1) for v in bx)} outside canvas {self.W:.1f}x{self.H:.1f}pt")
         if bx[0] > 6 or self.W - bx[2] > 6:
             Wn(f"side whitespace {bx[0]:.1f}/{self.W - bx[2]:.1f}pt wastes column width")
-        # 9 colour budget and text budget
+        # 9 colour budget, box fills, hybrid image resolution, and text budget
         hues = set()
         for col in [n.stroke for n in self.nodes if n.stroke] + [n.fill for n in self.nodes if n.fill] + \
                    [c.color for c in self.conns] + [t.color for t in self.texts]:
@@ -1271,10 +1319,23 @@ class Figure:
                 hues.add(round(h * 12) % 12)
         if len(hues) > 4:
             Wn(f"{len(hues)} hue families in use; keep to <= 3 accents + verdict colours")
+        node_fills = {n.fill.upper() for n in self.nodes if n.fill}
+        if len(node_fills) > 8:
+            Wn(f"{len(node_fills)} distinct node fill colours; keep <= 8 (white ground + focal accents)")
+        for im in self.images:
+            nd = im["node"]
+            eff_dpi = min(im["px_w"] / max(nd.w / 72.0, 1e-6), im["px_h"] / max(nd.h / 72.0, 1e-6))
+            im["eff_dpi"] = eff_dpi
+            if eff_dpi < 200.0:
+                E(f"hybrid image {nd.name!r} effective resolution {eff_dpi:.0f} dpi < 200 dpi at print size")
+            elif eff_dpi < 300.0:
+                Wn(f"hybrid image {nd.name!r} effective resolution {eff_dpi:.0f} dpi < 300 dpi (recommended >= 300 dpi)")
         words = sum(len("".join(r.text for r in t.runs).split()) for t in self.texts)
         area = self.W * (self.H or 1) / 5184.0
+        extra_im = f", hybrid images {len(self.images)}" if self.images else ""
         I(f"size {self.W / 72:.2f}x{(self.H or 0) / 72:.2f} in, {len(self.texts)} text lines, {words} words "
-          f"({words / max(area, 1e-6):.1f}/in^2), {len(boxes)} boxes, {len(self.conns)} wires, hue families {len(hues)}")
+          f"({words / max(area, 1e-6):.1f}/in^2), {len(boxes)} boxes, {len(self.conns)} wires, "
+          f"hue families {len(hues)}, node fills {len(node_fills)}{extra_im}")
         if not quiet:
             for lv, m in out:
                 print(f"  {lv}: {m}")
@@ -1282,10 +1343,11 @@ class Figure:
 
     # ---- export -------------------------------------------------------------------------------
     def export(self, stem: str | pathlib.Path, *, preview_dpi: int = 300, strict: bool = True,
-               office: Sequence[str] = ()) -> dict:
+               office: Sequence[str] = (), allow_raster: bool | None = None) -> dict:
         """Write <stem>.svg, <stem>.pdf, <stem>.png. strict: refuse to export when lint has ERRORs.
 
         office: also write editable Office files, any of "pptx" (python-pptx) and "vsdx" (needs Visio).
+        allow_raster: permit embedded hybrid/photo raster images (defaults to True when fig.image() was used).
         """
         issues = self.lint(quiet=True)
         errs = [m for lv, m in issues if lv == "ERROR"]
@@ -1302,11 +1364,12 @@ class Figure:
         doc = fitz.open(pdf_p)
         page = doc[0]
         info = {"pages": len(doc), "width_pt": round(page.rect.width, 2), "height_pt": round(page.rect.height, 2),
-                "raster_images": len(page.get_images(full=True)), "lint_errors": len(errs),
-                "lint_warnings": sum(lv == "WARN" for lv, _ in issues)}
+                "raster_images": len(page.get_images(full=True)), "hybrid_images": len(self.images),
+                "lint_errors": len(errs), "lint_warnings": sum(lv == "WARN" for lv, _ in issues)}
         page.get_pixmap(dpi=preview_dpi, alpha=False).save(png_p)
         doc.close()
-        if info["pages"] != 1 or info["raster_images"]:
+        raster_ok = bool(self.images) if allow_raster is None else bool(allow_raster)
+        if info["pages"] != 1 or (info["raster_images"] and not raster_ok):
             raise RuntimeError(f"export not single-page vector: {info}")
         if office:
             import office_export  # same directory
@@ -1506,7 +1569,7 @@ def lora(fig: Figure, x: float, cy: float, w: float, h: float, *, neck: float | 
     st = fig.style(style)
     # neck must hold the rank digit at the floor size (2026-11-27: h*0.38 let "4" stick out of a 4.2 pt neck)
     neck = max(neck or h * 0.50, fig.floor + 2.4)
-    nw = max(fig.body * 1.4, text_width(rank, fig.floor) + 2)
+    nw = max(fig.body * 1.4, fig.text_width(rank, fig.floor) + 2)
     tw = (w - nw) / 2
     x1, x2, x3 = x + tw, x + tw + nw, x + w
     ho, hn = h / 2, neck / 2

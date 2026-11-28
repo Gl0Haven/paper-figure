@@ -3,15 +3,17 @@ name: paper-figure
 description: >-
   Publication-grade figures for papers, patents and theses: method/architecture diagrams, Page-1
   teasers, mechanism and pipeline figures drawn as pure vector at exact column width (figkit SVG ->
-  PDF), plus sizing/QA for quantitative plots made with nature-figure. Measures reference figures
-  (fingerprint) instead of copying their parts, lints geometry before export, and keeps a per-author
-  figure profile that learns from defects and edits. Main figures go concept-first: the field's usual
-  skeleton plus the method's own signature, compared with neighbour figures at print scale; the author
-  picks; an independent critic is optional. Exports editable
-  PowerPoint (.pptx) and Visio (.vsdx) with grouped shapes and glued connectors. Use for "画图 / 方法图 /
-  架构图 / 模型图 / 示意图 / Figure 1 / teaser / 主图创意 / 让图更直观 / 图太丑 / 改图 / 审图 / 学这几张图的风格 /
-  导出 PPT 或 Visio 可编辑版 / 这张图该画什么", and for auditing any figure PDF. Starts by reading the paper:
-  requirements come from the paragraphs that cite the figure. For chart code itself use nature-figure.
+  PDF) or hybrid modular composition (polished visual sub-illustrations generated via image-generator
+  and assembled with pure-vector typography, math, and connectors), plus sizing/QA for quantitative
+  plots made with nature-figure. Measures reference figures (fingerprint) instead of copying their
+  parts, lints geometry before export, and keeps a per-author figure profile that learns from defects
+  and edits. Main figures go concept-first: the field's usual skeleton plus the method's own signature,
+  compared with neighbour figures at print scale; the author picks; an independent critic is optional.
+  Exports editable PowerPoint (.pptx) and Visio (.vsdx) with grouped shapes and glued connectors.
+  Use for "画图 / 方法图 / 架构图 / 模型图 / 示意图 / Figure 1 / teaser / 主图创意 / 让图更直观 / 图太丑 / 改图 /
+  审图 / 学这几张图的风格 / 导出 PPT 或 Visio 可编辑版 / 这张图该画什么", and for auditing any figure PDF.
+  Starts by reading the paper: requirements come from the paragraphs that cite the figure.
+  For chart code itself use nature-figure.
 ---
 
 # Paper Figure
@@ -24,7 +26,8 @@ description: >-
 
 ## 路由
 
-- 方法图、teaser、机制图、流水线、数据构建图 → 本技能全流程。
+- 计算图、结构图、机制图、流水线、数据构建图（几何图元可直接表达）→ 本技能纯矢量流程（`figkit`）。
+- 需精细场景、实验装置、质感部件或复杂视觉子模块的图 → **混合构图**：先按本技能定需求、概念、槽位与端口，再用 `image-generator` 生成不含文字与箭头的局部/复杂精美子图，最后用 `figkit`（`fig.image(...)`）与纯矢量文字、公式、框线、箭头拼接组装；跨领域复杂工程/装置也可参考 `scientific-schematic`。
 - 定量图（曲线、柱状、散点、热力图）→ 代码交给 `nature-figure`，尺寸、配色、检查按 [data-plots.md](references/data-plots.md)。
 - 只是检查一张现成的图（任何工具画的）→ 直接做第 6 步，作者要求时加第 8 步。
 - 写图注 → `prose`。中文专利附图另有规范（黑白线条、附图标记），只借用本技能的检查脚本。
@@ -45,23 +48,29 @@ description: >-
   能推出默认值的事写成默认，不逐条问；只问会改变画面的事，最多 3 个，带推荐，最好配缩略图。
 
 **2. 概念：惯例骨架 + 方法签名（teaser、方法总览、机制主图做；附录图和定量图跳过）。** 按 concept-design.md：
-骨架默认沿用近邻，创意放在签名上，出 2–3 种签名画法，各画一张缩略图（figkit，`strict=False`）；
+先把骨架卡和签名清单给作者，请作者说出想要的画面；再写关系表（每种概念关系配一种图形编码，principles.md 第 14 节），
+以作者的画面为起点出 2–3 种签名画法，各画一张缩略图（figkit，`strict=False`）；
 用 `scripts/board.py ... --true-size` 把概念和 2 张最近邻主图按印刷比例拼在一起，附推荐，交作者选。不做外行测试，除非作者要求。
 
 **3. 先画草图。** 用 ASCII 或几行文字定主角容器、阅读方向、例子放在入口还是出口。草图过一遍预算再写代码。
 
-**4. 用 figkit 画，按最终尺寸。** API 见 [figkit-api.md](references/figkit-api.md)，模板从 `examples/demo_method.py` 起步。
-规范见 [principles.md](references/principles.md)（字号、颜色、线、版面，第 11 节是和近邻比的观感清单），骨架见 [archetypes.md](references/archetypes.md)。
+**4. 用 figkit 画（或混合构图拼装），按最终尺寸。** API 见 [figkit-api.md](references/figkit-api.md)，模板从 `examples/demo_method.py` 起步。
+规范见 [principles.md](references/principles.md)：第 12 节是全文统一的格式默认（一种字体 Times、两档字号、克制用色与盒填色 ≤8 种），
+第 13 节是"决定而非默认"，第 14 节是用图形关系代替文字，第 11 节是和近邻比的观感清单，第 9.1 节是混合生图+矢量拼装规范。骨架见 [archetypes.md](references/archetypes.md)。
+学近邻学抽象做法，部件从本方法的机制里来。若某个复杂子模块纯几何图元画不好（如物理场景、设备结构、复杂质感示意图），
+先在代码里定好槽位、背景色（白底或透明）与输入输出端口，再用 `image-generator` 生成无文字、无箭头的独立视觉子图，
+经 `fig.image(...)` 嵌入后用纯矢量连线与文字不断迭代拼接；简单方框和流程不为每个小部件生图。
 坐标用分栏 + stack + align + 端口连线表达，不散写魔法数字；汇入 ⊗ / ⊕ 的线用 `route="curve"`。
 
-**5. 导出（自带场景检查）。** `fig.export(stem)`：有 ERROR 拒绝导出。输出 `.svg`（可编辑源）、`.pdf`（论文用）、`.png`。
+**5. 导出（自带场景检查）。** `fig.export(stem)`：有 ERROR 拒绝导出；包含混合图像资产时默认允许嵌入位图（可用 `allow_raster=` 显式控制）。输出 `.svg`（可编辑源）、`.pdf`（论文用）、`.png`。
 需要在 Office 里手调时加 `office=("pptx",)` 或 `("pptx", "vsdx")`：框和文字成组、直连线粘在框上、文字是真实文本；
 Visio 版需要本机装有 Visio。导出后可用 `office_export.py verify` 量 Office 渲染与 PDF 的偏差（见 [figkit-api.md](references/figkit-api.md)）。
 在项目原有的图目录里原地覆盖，不建 `_v2` 副本；旧版需要留就靠 git。
 
-**6. 自动检查和同比例对照（必做）。** `qa_figure.py fig.pdf --venue <预设> --out <qa目录>`；
+**6. 自动检查和同比例对照（必做）。** `qa_figure.py fig.pdf --venue <预设> --out <qa目录>`（含合法混合图像模块时加 `--allow-raster`）；
 `paper_context.py check <main.tex> --label <fig:x> --figure fig.pdf`；然后 `board.py <qa目录>/cmp.png fig.pdf <近邻...> --true-size`，
-主会话自己看对照板，按 principles.md 第 11 节逐行比，差距写进交付说明。`fingerprint.py compare` 作为辅助：指标在范围内不代表观感过关。
+主会话自己看 `preview.png`、`gray.png` 与自动产出的去字结构图 `notext.png` 以及对照板，按 principles.md 第 11 节与第 14 节逐行比，差距写进交付说明。
+`fingerprint.py compare` 作为辅助：指标在范围内不代表观感过关。
 
 **7. 迭代，直到作者认可设计。** 每轮把成图和对照板一起给作者。作者的意见优先于任何评分。
 
@@ -73,17 +82,20 @@ Visio 版需要本机装有 Visio。导出后可用 `office_export.py verify` �
 
 ## 交付
 
-- 文件：生成脚本、需求简报（主图附概念卡片和对比板）、`.svg`、`.pdf`、`.png`，按需 `.pptx` / `.vsdx`，放在项目图目录；论文引用 `.pdf`。
+- 文件：生成脚本、需求简报（主图附概念卡片和对比板）、混合模块素材（如有）、`.svg`、`.pdf`、`.png`，按需 `.pptx` / `.vsdx`，放在项目图目录；论文引用 `.pdf`。
+  若 SVG/PDF 嵌入了生成的栅格视觉模块，交付时明确标为"混合文件（纯矢量文字/连线 + 嵌入示意模块）"，不称整图全矢量或实拍图。
 - 作者在 PowerPoint / Visio 里手调过的版本就是新的源：之后的修改在它上面做，或者把改动同步回脚本，不要再跑脚本把它覆盖掉。
-- 说明：改了什么；检查结果（lint/QA 的 ERROR 与 WARN 数）；同比例对照里和近邻还差在哪；做了审查的话附评分与未解决的问题；
+- 说明：改了什么；检查结果（lint/QA 的 ERROR 与 WARN 数、填充色种数与去字结构检查）；同比例对照里和近邻还差在哪；做了审查的话附评分与未解决的问题；
   没做的步骤（例如没有放进论文编译）及原因；档案里新增或待确认的条目。
 
 ## 硬规则
 
 - 字号按印刷尺寸，不低于会议下限；超预算先删内容，不先缩字。
+- 全文所有图一种文字字体（默认 Times，Nature 用 Arial）、同一套颜色常量；每个视觉选择说得出来源，不留默认值。
 - 先读懂论文再画：需求简报里的每条需求都有来源（提及段落、图注、方法节、作者原话）；机制的理解先复述给作者确认。
 - 图里的每个模块、连线、符号都要在论文方法里有对应；不画论文里没有的东西。
-- 不用阴影、渐变、滤镜、emoji；交付的方法图不含位图（照片类缩略图除外）；字体嵌入且无 Type 3。
+- 不用整卡片样式的 CSS 阴影、渐变、滤镜和 emoji；图内所有文字、数学公式、框线、定量图表与箭头一律纯矢量，字体嵌入且无 Type 3。
+  允许用 `image-generator` 为复杂视觉子模块生成精美无字素材并由 `fig.image(...)` 矢量拼装（印刷分辨率 ≥ 300 dpi，白底或透明背景，不含 AI 生成文字）；纯流程/计算图优先全矢量，投稿前核对目标刊物对示意插图/AI 辅助绘图的披露要求。
 - 定量图的数据来自结果台账；占位数据必须显式标注，不进论文目录。
 - 不自行宣布"已经好看了"：给出同比例对照板，由作者判断。
 

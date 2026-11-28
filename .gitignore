@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+# figures produced by running the examples
+examples/*.svg
+examples/*.pdf
+examples/*.png
+examples/*.pptx
+examples/*.vsdx

@@ -1,0 +1,266 @@
+#!/usr/bin/env python
+"""qa_figure.py: automated checks on a finished figure PDF, whatever produced it
+(figkit, matplotlib, TikZ, PowerPoint, draw.io, Illustrator).
+
+    python qa_figure.py fig.pdf --venue acl-2col [--out qa_dir] [--allow-raster] [--json]
+
+What it checks
+  ERROR  page count != 1, Type 3 or non-embedded fonts, text below the venue floor
+         *after* scaling to the column width, overlapping text lines
+  WARN   width differs from the column (fonts get rescaled), raster images, text crossed by
+         a drawn line, text spilling out of the rectangle it sits in, > 4 accent hue families
+  INFO   effective font range, word count and density, colour count, stroke widths
+
+Renders (when --out is given): preview.png (300 dpi), gray.png (grayscale), tiles/tile_rXcY.png
+(450 dpi, overlapping) for close visual inspection. Look at the tiles, not only the preview:
+a downsampled preview hides collisions and broken joints.
+Exit code 1 when any ERROR is found.
+"""
+from __future__ import annotations
+
+import argparse
+import colorsys
+import json
+import pathlib
+import statistics
+import sys
+
+import fitz
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from figkit import VENUES  # noqa: E402
+
+
+def _inter(a, b):
+    w = min(a[2], b[2]) - max(a[0], b[0])
+    h = min(a[3], b[3]) - max(a[1], b[1])
+    return max(0.0, w), max(0.0, h)
+
+
+def _seg_hits_box(p, q, box) -> bool:
+    """Liang-Barsky clip of segment pq against box."""
+    x0, y0, x1, y1 = box
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    t0, t1 = 0.0, 1.0
+    for pp, qq in ((-dx, p[0] - x0), (dx, x1 - p[0]), (-dy, p[1] - y0), (dy, y1 - p[1])):
+        if abs(pp) < 1e-9:
+            if qq < 0:
+                return False
+        else:
+            t = qq / pp
+            if pp < 0:
+                t0 = max(t0, t)
+            else:
+                t1 = min(t1, t)
+            if t0 > t1:
+                return False
+    return True
+
+
+def spans_of(page, clip=None):
+    out, line_id = [], 0
+    for blk in page.get_text("dict", clip=clip).get("blocks", []):
+        if blk.get("type") != 0:
+            continue
+        for ln in blk.get("lines", []):
+            line_id += 1
+            for sp in ln.get("spans", []):
+                t = sp.get("text", "")
+                if not t.strip():
+                    continue
+                out.append({"line": line_id, "text": t.strip(), "size": float(sp["size"]), "font": sp.get("font", ""),
+                            "bbox": tuple(float(v) for v in sp["bbox"]), "color": sp.get("color", 0)})
+    return out
+
+
+def hue_families(colors) -> int:
+    fams = set()
+    for c in colors:
+        if c is None:
+            continue
+        r, g, b = c[:3]
+        h, l, s = colorsys.rgb_to_hls(r, g, b)
+        if s > 0.25 and 0.12 < l < 0.95:
+            fams.add(round(h * 12) % 12)
+    return len(fams)
+
+
+def audit(pdf: pathlib.Path, venue: str | None, out: pathlib.Path | None, allow_raster: bool,
+          floor: float | None, target_w_in: float | None) -> dict:
+    doc = fitz.open(pdf)
+    res: dict = {"file": str(pdf), "errors": [], "warnings": [], "info": {}}
+    E, W = res["errors"].append, res["warnings"].append
+    if len(doc) != 1:
+        E(f"{len(doc)} pages (expected 1)")
+    page = doc[0]
+    pw, ph = page.rect.width, page.rect.height
+    spec = VENUES.get(venue or "", {})
+    tw = (target_w_in or spec.get("width") or pw / 72.0) * 72.0
+    scale = tw / pw
+    fl = floor if floor is not None else spec.get("floor", 5.0)
+    sfl = spec.get("script", min(fl, 4.5))
+    if abs(pw - tw) > 1.5:
+        W(f"width {pw:.1f}pt but column is {tw:.1f}pt: LaTeX will scale everything by {scale:.2f}; "
+          f"re-export at the final width instead")
+
+    # fonts
+    for f in page.get_fonts(full=True):
+        xref, ext, ftype, basefont = f[0], f[1], f[2], f[3]
+        if ftype == "Type3":
+            E(f"Type 3 font {basefont} (IEEE PDF eXpress and some venues reject it; use TrueType/Type 1)")
+        if ext in ("", "n/a") and ftype not in ("Type3",):
+            W(f"font {basefont} may not be embedded")
+
+    # images
+    imgs = page.get_images(full=True)
+    if imgs and not allow_raster:
+        W(f"{len(imgs)} raster image(s) inside the figure; fine for photos, not for diagram parts")
+
+    spans = spans_of(page)
+    sizes = [s["size"] * scale for s in spans]
+    med = statistics.median(sizes) if sizes else 0.0
+    small = []
+    for s in spans:
+        eff = s["size"] * scale
+        is_script = len(s["text"]) <= 3 and eff < 0.85 * med
+        if not is_script:
+            # multi-letter subscripts (Delta_pack, g_trim): smaller span glued to the right of a larger one, off its baseline
+            x0, y0, _, y1 = s["bbox"]
+            for t in spans:
+                if t is s or not (0.55 <= s["size"] / max(t["size"], 1e-6) <= 0.82):
+                    continue
+                tx0, ty0, tx1, ty1 = t["bbox"]
+                if abs(tx1 - x0) < 1.6 and abs((y0 + y1) / 2 - (ty0 + ty1) / 2) > 0.08 * t["size"]:
+                    is_script = True
+                    break
+        lim = sfl if is_script else fl
+        if eff < lim - 0.05:
+            small.append(f"{s['text'][:24]!r}@{eff:.2f}pt")
+    if small:
+        E(f"{len(small)} text span(s) below {fl}pt (scripts {sfl}pt) at final size: " + "; ".join(small[:6]))
+
+    # text overlaps between lines
+    ov = []
+    for i, a in enumerate(spans):
+        for b in spans[i + 1:]:
+            if a["line"] == b["line"]:
+                continue
+            iw, ih = _inter(a["bbox"], b["bbox"])
+            if iw > 0.8 and ih > 0.8:
+                ar = min((a["bbox"][2] - a["bbox"][0]) * (a["bbox"][3] - a["bbox"][1]),
+                         (b["bbox"][2] - b["bbox"][0]) * (b["bbox"][3] - b["bbox"][1]))
+                short = max(len(a["text"]), len(b["text"])) <= 2
+                both_scripts = short and max(a["size"], b["size"]) < 0.85 * med   # stacked x_k^T
+                small_script = min(len(a["text"]), len(b["text"])) <= 3 and abs(a["size"] - b["size"]) > 0.15 * max(a["size"], b["size"])
+                if both_scripts:
+                    continue
+                if iw * ih / max(ar, 1e-6) > (0.3 if small_script else 0.1):
+                    ov.append(f"{a['text'][:20]!r}/{b['text'][:20]!r}")
+    if ov:
+        E(f"{len(ov)} overlapping text pair(s): " + "; ".join(ov[:6]))
+
+    # drawings: lines through text, text spilling from rectangles, colours, stroke widths
+    drawings = page.get_drawings()
+    segs, rects, colors, widths = [], [], [], []
+    for d in drawings:
+        if d.get("color") is not None:
+            colors.append(d["color"])
+            if d.get("width"):
+                widths.append(d["width"] * scale)
+        if d.get("fill") is not None:
+            colors.append(d["fill"])
+        for it in d["items"]:
+            if it[0] == "l" and d.get("color") is not None:
+                segs.append((it[1], it[2]))
+            elif it[0] == "re":
+                r = it[1]
+                if r.width > 4 and r.height > 4:
+                    rects.append((r.x0, r.y0, r.x1, r.y1))
+        r = d["rect"]
+        if d.get("fill") is not None and d.get("closePath", True) and r.width > 6 and r.height > 6:
+            rects.append((r.x0, r.y0, r.x1, r.y1))
+    crossed = []
+    for s in spans:
+        x0, y0, x1, y1 = s["bbox"]
+        hx, hy = (x1 - x0) * 0.12, (y1 - y0) * 0.25
+        core = (x0 + hx, y0 + hy, x1 - hx, y1 - hy)
+        for p, q in segs:
+            if _seg_hits_box((p.x, p.y), (q.x, q.y), core):
+                crossed.append(s["text"][:24])
+                break
+    if crossed:
+        W(f"{len(crossed)} text span(s) crossed by a drawn line: " + "; ".join(map(repr, crossed[:6])))
+    spill = []
+    for s in spans:
+        b = s["bbox"]
+        cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+        hosts = [r for r in rects if r[0] <= cx <= r[2] and r[1] <= cy <= r[3]]
+        if not hosts:
+            continue
+        host = min(hosts, key=lambda r: (r[2] - r[0]) * (r[3] - r[1]))
+        if b[0] < host[0] - 0.5 or b[2] > host[2] + 0.5:
+            spill.append(s["text"][:24])
+    if spill:
+        W(f"{len(spill)} text span(s) spill out of their rectangle: " + "; ".join(map(repr, spill[:6])))
+    nh = hue_families(colors)
+    if nh > 4:
+        W(f"{nh} accent hue families; a method figure rarely needs more than 3 plus verdict colours")
+
+    words = sum(len(s["text"].split()) for s in spans)
+    area_in2 = (pw * scale / 72) * (ph * scale / 72)
+    res["info"] = {
+        "final_size_in": [round(pw * scale / 72, 2), round(ph * scale / 72, 2)],
+        "scale_to_column": round(scale, 3),
+        "font_pt_final": [round(min(sizes), 2), round(med, 2), round(max(sizes), 2)] if sizes else None,
+        "fonts": sorted({s["font"] for s in spans}),
+        "text_spans": len(spans), "words": words, "words_per_in2": round(words / max(area_in2, 1e-6), 1),
+        "hue_families": nh, "raster_images": len(imgs),
+        "stroke_pt_median": round(statistics.median(widths), 2) if widths else None,
+    }
+
+    if out:
+        out.mkdir(parents=True, exist_ok=True)
+        page.get_pixmap(dpi=300, alpha=False).save(out / "preview.png")
+        page.get_pixmap(dpi=150, alpha=False, colorspace=fitz.csGRAY).save(out / "gray.png")
+        tdir = out / "tiles"
+        tdir.mkdir(exist_ok=True)
+        tile_w = 1.6 * 72 / scale
+        nx = max(1, round(pw / tile_w))
+        ny = max(1, round(ph / tile_w))
+        for i in range(nx):
+            for j in range(ny):
+                ox, oy = pw / nx * 0.08, ph / ny * 0.08
+                clip = fitz.Rect(max(0, i * pw / nx - ox), max(0, j * ph / ny - oy),
+                                 min(pw, (i + 1) * pw / nx + ox), min(ph, (j + 1) * ph / ny + oy))
+                page.get_pixmap(dpi=450, clip=clip, alpha=False).save(tdir / f"tile_r{j}c{i}.png")
+        res["info"]["renders"] = str(out)
+    doc.close()
+    return res
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("pdf", type=pathlib.Path)
+    ap.add_argument("--venue", choices=sorted(VENUES))
+    ap.add_argument("--width-in", type=float, help="final width in inches when not a venue preset")
+    ap.add_argument("--floor", type=float, help="override the minimum font size (pt)")
+    ap.add_argument("--out", type=pathlib.Path, help="directory for preview / gray / tiles")
+    ap.add_argument("--allow-raster", action="store_true")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args()
+    res = audit(a.pdf, a.venue, a.out, a.allow_raster, a.floor, a.width_in)
+    if a.json:
+        print(json.dumps(res, ensure_ascii=False, indent=1))
+    else:
+        print(f"QA {a.pdf.name}: {json.dumps(res['info'], ensure_ascii=False)}")
+        for m in res["errors"]:
+            print(f"  ERROR: {m}")
+        for m in res["warnings"]:
+            print(f"  WARN: {m}")
+        if not res["errors"]:
+            print("  no blocking errors" + (" (see warnings)" if res["warnings"] else ""))
+    sys.exit(1 if res["errors"] else 0)
+
+
+if __name__ == "__main__":
+    main()

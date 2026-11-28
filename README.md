@@ -1,0 +1,79 @@
+# paper-figure
+
+paper-figure 是一个 Claude Code 技能，用来画论文里的方法图、架构图、teaser 和机制示意图。它先读论文，找出正文引用这张图时要读者看什么，再按会议栏宽用代码画出纯矢量 PDF，并在导出前后自动检查字号、重叠和线穿字。
+
+## 能做什么
+
+- **从论文提需求。** `paper_context.py` 扫描 LaTeX 源文件（也支持 PDF 和 Markdown），列出引用某张图的全部段落、被点名的面板、图注和符号表。交付前它会反查三件事：正文点名的面板图里都画了；图注里的符号图上都有；图里的数字正文都出现过。
+- **按会议尺寸画图。** `figkit.py` 是一个 SVG 场景图库，单位是 pt。连线端点落在框的边上，支持正交折线和曲线，交叉处自动跳线。数学文字支持一个 TeX 子集（上下标、希腊字母、重音）。预置了 ACL、NeurIPS、ICLR、ICML、CVPR、IEEE、Nature、Elsevier 的栏宽和字号下限。
+- **两道自动检查。** 导出前做场景检查：字号低于下限、文字出框、框重叠、线穿字、差一点没对齐，有 ERROR 就拒绝导出。导出后做成品检查（`qa_figure.py`，对任何工具画的 PDF 都适用）：Type 3 字体、未嵌入字体、缩放到栏宽后的字号、文字重叠；同时输出灰度图和 450 dpi 分块图。
+- **和近邻论文比。** `fingerprint.py` 从论文 PDF 里按图注定位图，量出字号与正文之比、词数、词密度、字体数、色族数。`board.py --true-size` 把我们的图和近邻的图按印刷比例并排。两者互补：指标在范围内，不等于观感过关。
+- **导出可编辑版本。** 可选导出 PowerPoint（.pptx）和 Visio（.vsdx）：框和文字成组，直连线粘在框上，文字是真实文本。在示例图上，PowerPoint 和 Visio 渲染结果与 PDF 的文字位置偏差都在 0.6 pt 以内。
+- **画图档案。** `profile.py` 在 `~/.claude/figure-profile/` 维护作者自己的规则、候选观察、缺陷台账和参考图指纹。每次画图前读档案；出图后把新缺陷和作者的修改记进去，同类缺陷复发时优先补成自动检查。
+
+定量图（曲线、柱状、热力图）的绘图代码不在本技能内，交给其他绘图技能；本技能只管这类图的尺寸、配色和成品检查。
+
+## 安装
+
+```powershell
+git clone https://github.com/Gl0Haven/paper-figure "$HOME\.claude\skills\paper-figure"
+pip install pymupdf python-pptx
+```
+
+还需要：
+
+- Python 3.10 及以上；
+- Chrome 或 Edge，用于把 SVG 转成 PDF；
+- 导出 Visio 版时，还要装 Visio 和 `pywin32`。
+
+第一次使用先建档案：
+
+```powershell
+python "$HOME\.claude\skills\paper-figure\scripts\profile.py" init
+```
+
+## 使用
+
+在 Claude Code 里说"重画 Figure 1"、"画方法图"、"审一下这张图"，或者直接输入 `/paper-figure`。流程写在 [SKILL.md](SKILL.md) 里。主图（teaser、方法总览）的流程如下：
+
+1. 读论文和近邻主图。向作者复述方法的机制、它和近邻在结构上哪里不同，写一份带来源的需求简报。
+2. 做概念：骨架沿用近邻，创意放在本方法独有的机制上。出 2–3 个缩略图，和近邻按印刷比例并排，由作者选。
+3. 按最终尺寸用 figkit 画，导出时自动检查。
+4. 跑成品检查，和近邻并排对照，按作者意见迭代。独立审查（子代理按清单打分）是可选项。
+5. 把缺陷和作者的修改记进档案。
+
+也可以单独用脚本：
+
+```powershell
+python examples\demo_method.py                                  # ACL 通栏方法图示例，输出 demo_method.{svg,pdf,png}
+python scripts\qa_figure.py fig.pdf --venue acl-2col --out qa   # 检查任意 PDF
+python scripts\fingerprint.py measure ref.pdf --page 3 --caption "Figure 1" --out ref.json
+python scripts\board.py cmp.png fig.pdf neighbour.png --true-size --cols 2
+```
+
+## 目录
+
+```
+SKILL.md            技能入口：路由、流程、交付要求
+scripts/            figkit、qa_figure、fingerprint、paper_context、board、profile、office_export
+references/         需求、概念、规范、审查、参考图研究、API、档案机制、会议规格、来源
+examples/           demo_method.py（通栏方法图）、smoke_primitives.py（全部部件）
+profile-template/   画图档案的空模板
+```
+
+## 已知限制
+
+- 只在 Windows 11 上测试过。字体路径和 Chrome/Edge 路径按 Windows 写死；在其他系统上，字宽测量会退回 PDF 内置字体，SVG 转 PDF 也找不到浏览器。
+- 不支持中文字体和自动换行。
+- 曲线连线导出到 PowerPoint 和 Visio 时会变成折线。
+- IEEE 和 Nature 的字号规定标着"待核实"，见 `references/venues.md`。
+- 流程只在一篇论文的 Figure 1 上完整试用过；`principles.md` 第 11 节的观感清单只来自这一次对照。
+- 文档用中文写成。
+
+## 来源
+
+设计上借鉴的工作和资料列在 [references/sources.md](references/sources.md)，包括 PaperBanana、figures4papers、K-Dense scientific-agent-skills，以及 Munzner、Mayer、Borkin 等人的可视化研究。本库没有复制这些项目的代码。
+
+## 许可
+
+MIT，见 [LICENSE](LICENSE)。

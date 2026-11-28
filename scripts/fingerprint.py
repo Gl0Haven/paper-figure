@@ -1,0 +1,267 @@
+#!/usr/bin/env python
+"""fingerprint.py: measure the visual style of a figure so "look like the good ones" becomes numbers.
+
+Imitating reference figures by eye tends to copy their components (icons, cones, cards) and miss
+what actually makes them read well: text size relative to the body text, how much text there is,
+how many colours, how much ink. This tool measures those, for our figure and for references,
+then shows where ours falls outside the reference range.
+
+    # a figure PDF on its own (ours)
+    python fingerprint.py measure fig.pdf --out ours.json
+    # a figure inside a paper PDF: give the page and the caption label, or an explicit clip in pt
+    python fingerprint.py measure paper.pdf --page 3 --caption "Figure 2" --out ref_a.json --crop ref_a.png
+    python fingerprint.py measure paper.pdf --page 3 --clip 72,90,540,330 --out ref_a.json
+    # a raster crop (fewer metrics: ink, colour)
+    python fingerprint.py measure crop.png --out ref_b.json
+    # compare
+    python fingerprint.py compare ours.json refs/*.json
+
+Always open the --crop image to confirm the automatic figure region before trusting the numbers.
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import colorsys
+import json
+import math
+import pathlib
+import statistics
+import sys
+
+import fitz
+
+METRICS = [  # key, label, direction hint when ours is outside the range
+    ("width_in", "width (in)", ""),
+    ("text_rel_median", "median text / body text", "text too small" ),
+    ("text_rel_min", "min text / body text", "smallest text too small"),
+    ("text_pt_median", "median text (pt, as printed)", ""),
+    ("words", "words", "too much text"),
+    ("words_per_in2", "words per in^2", "too dense"),
+    ("text_lines", "text lines", ""),
+    ("font_families", "font families", "too many typefaces"),
+    ("hue_families", "accent hue families", "too many colours"),
+    ("fill_colors", "distinct fill colours", ""),
+    ("ink_coverage", "ink coverage (non-white share)", ""),
+    ("chroma_share", "saturated-pixel share", "too colourful"),
+    ("stroke_pt_median", "median stroke (pt)", ""),
+    ("raster_share", "raster area share", ""),
+]
+
+
+def _family(font: str) -> str:
+    f = font.split("+")[-1]
+    for cut in ("-", ","):
+        f = f.split(cut)[0]
+    for suf in ("PSMT", "MT", "PS", "Bold", "Italic", "Semibold", "Regular"):
+        f = f.replace(suf, "")
+    return f.lower()
+
+
+def body_size(page: fitz.Page) -> float:
+    """Most common span size on the page weighted by characters = the paper's body text size."""
+    cnt: collections.Counter = collections.Counter()
+    for b in page.get_text("dict")["blocks"]:
+        for l in b.get("lines", []):
+            for s in l.get("spans", []):
+                cnt[round(s["size"] * 2) / 2] += len(s["text"].strip())
+    return cnt.most_common(1)[0][0] if cnt else 10.0
+
+
+def find_caption_clip(page: fitz.Page, label: str) -> fitz.Rect:
+    """Region between the body text above and the caption starting with `label`."""
+    blocks = [b for b in page.get_text("dict")["blocks"] if b.get("type") == 0]
+    cap = None
+    for b in blocks:
+        first = "".join(s["text"] for l in b["lines"][:1] for s in l["spans"]).strip()
+        if first.lower().startswith(label.lower()):
+            cap = b
+            break
+    if cap is None:
+        raise SystemExit(f"caption {label!r} not found on this page; pass --clip x0,y0,x1,y1")
+    cy0 = cap["bbox"][1]
+    bs = body_size(page)
+    top = 0.0
+    for b in blocks:
+        if b is cap or b["bbox"][3] > cy0:
+            continue
+        sizes = [s["size"] for l in b["lines"] for s in l["spans"]]
+        width = b["bbox"][2] - b["bbox"][0]
+        same_col = b["bbox"][2] > cap["bbox"][0] and b["bbox"][0] < cap["bbox"][2]
+        if same_col and len(b["lines"]) >= 2 and sizes and statistics.median(sizes) >= bs - 0.6 and width > page.rect.width * 0.35:
+            top = max(top, b["bbox"][3])
+    band = fitz.Rect(0, top + 1, page.rect.width, cy0 - 1)
+    cx0, cx1 = cap["bbox"][0], cap["bbox"][2]
+    if cx1 - cx0 < page.rect.width * 0.5:           # one-column figure: stay inside the caption's column
+        band = fitz.Rect(max(cx0 - 6, 0), band.y0, min(cx1 + 6, page.rect.width), band.y1)
+    rs = []
+    for d in page.get_drawings():
+        r = d["rect"] & band
+        if not r.is_empty and r.width * r.height < band.width * band.height * 0.98:  # skip page-size backgrounds
+            rs.append(r)
+    for img in page.get_image_info():
+        r = fitz.Rect(img["bbox"]) & band
+        if not r.is_empty:
+            rs.append(r)
+    for b in page.get_text("dict", clip=band)["blocks"]:
+        r = fitz.Rect(b["bbox"]) & band
+        if not r.is_empty:
+            rs.append(r)
+    if not rs:
+        return band
+    u = rs[0]
+    for r in rs[1:]:
+        u |= r
+    return fitz.Rect(max(u.x0 - 1, 0), max(u.y0 - 1, band.y0), min(u.x1 + 1, page.rect.width), min(u.y1 + 1, band.y1))
+
+
+def pixel_stats(pix: fitz.Pixmap) -> dict:
+    n = pix.width * pix.height
+    s = pix.samples
+    ch = pix.n
+    ink = chroma = 0
+    step = max(1, int(math.sqrt(n / 250000)))  # subsample big renders
+    total = 0
+    for yy in range(0, pix.height, step):
+        row = yy * pix.width * ch
+        for xx in range(0, pix.width, step):
+            i = row + xx * ch
+            r, g, b = s[i], s[i + 1], s[i + 2]
+            total += 1
+            if min(r, g, b) < 242:
+                ink += 1
+                h, l, sat = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+                if sat > 0.35 and 0.15 < l < 0.9:
+                    chroma += 1
+    return {"ink_coverage": round(ink / total, 3), "chroma_share": round(chroma / total, 3)}
+
+
+def measure_pdf(path: pathlib.Path, page_no: int, clip: fitz.Rect | None, caption: str | None,
+                crop: pathlib.Path | None, body: float | None) -> dict:
+    doc = fitz.open(path)
+    page = doc[page_no - 1]
+    if caption:
+        clip = find_caption_clip(page, caption)
+    region = clip or page.rect
+    bs = body or (body_size(page) if clip is not None else None)
+    spans, lines = [], set()
+    for bi, b in enumerate(page.get_text("dict", clip=region)["blocks"]):
+        if b.get("type") != 0:
+            continue
+        for li, l in enumerate(b["lines"]):
+            for s in l["spans"]:
+                if s["text"].strip() and fitz.Rect(s["bbox"]).intersects(region):
+                    spans.append(s)
+                    lines.add((bi, li))
+    sizes = [s["size"] for s in spans]
+    words = sum(len(s["text"].split()) for s in spans)
+    area = (region.width / 72) * (region.height / 72)
+    fills, hues, widths = set(), set(), []
+    for d in page.get_drawings():
+        if not d["rect"].intersects(region):
+            continue
+        for key in ("fill", "color"):
+            c = d.get(key)
+            if c is None:
+                continue
+            if key == "fill":
+                fills.add(tuple(round(v, 2) for v in c[:3]))
+            h, l, sat = colorsys.rgb_to_hls(*c[:3])
+            if sat > 0.25 and 0.12 < l < 0.95:
+                hues.add(round(h * 12) % 12)
+        if d.get("color") is not None and d.get("width"):
+            widths.append(d["width"])
+    raster_area = 0.0
+    for img in page.get_image_info():
+        r = fitz.Rect(img["bbox"]) & region
+        if not r.is_empty:
+            raster_area += r.width * r.height
+    pix = page.get_pixmap(dpi=100, clip=region, alpha=False)
+    out = {
+        "source": str(path), "page": page_no, "clip": [round(v, 1) for v in region],
+        "width_in": round(region.width / 72, 2), "height_in": round(region.height / 72, 2),
+        "body_pt": bs,
+        "text_pt_median": round(statistics.median(sizes), 2) if sizes else None,
+        "text_pt_min": round(min(sizes), 2) if sizes else None,
+        "text_rel_median": round(statistics.median(sizes) / bs, 3) if sizes and bs else None,
+        "text_rel_min": round(min(sizes) / bs, 3) if sizes and bs else None,
+        "words": words, "words_per_in2": round(words / max(area, 1e-6), 1), "text_lines": len(lines),
+        "font_families": len({_family(s["font"]) for s in spans}),
+        "hue_families": len(hues), "fill_colors": len(fills),
+        "stroke_pt_median": round(statistics.median(widths), 2) if widths else None,
+        "raster_share": round(raster_area / max(region.width * region.height, 1e-6), 3),
+        **pixel_stats(pix),
+    }
+    if crop:
+        page.get_pixmap(dpi=200, clip=region, alpha=False).save(crop)
+        out["crop"] = str(crop)
+    doc.close()
+    return out
+
+
+def measure_png(path: pathlib.Path, dpi_hint: float | None) -> dict:
+    pix = fitz.Pixmap(str(path))
+    if pix.alpha or pix.n < 3:
+        pix = fitz.Pixmap(fitz.csRGB, pix)
+    out = {"source": str(path), "raster_only": True, **pixel_stats(pix)}
+    if dpi_hint:
+        out["width_in"] = round(pix.width / dpi_hint, 2)
+    return out
+
+
+def compare(ours: dict, refs: list[dict]) -> None:
+    print(f"{'metric':34s} {'ours':>8s}   {'refs min / median / max':>26s}  note")
+    for key, label, hint in METRICS:
+        vals = [r[key] for r in refs if r.get(key) is not None]
+        o = ours.get(key)
+        if o is None or not vals:
+            continue
+        lo, md, hi = min(vals), statistics.median(vals), max(vals)
+        flag = ""
+        if o < lo:
+            flag = "BELOW refs" + (f" ({hint})" if hint and "small" in hint else "")
+        elif o > hi:
+            flag = "ABOVE refs" + (f" ({hint})" if hint and "small" not in hint else "")
+        print(f"{label:34s} {o:8.3g}   {lo:8.3g} / {md:7.3g} / {hi:7.3g}  {flag}")
+    print(f"\n{len(refs)} reference(s). A flag is a question to look into, not a verdict: "
+          "a reference set of 3-6 close neighbours from the target venue is the useful size.")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    m = sub.add_parser("measure")
+    m.add_argument("file", type=pathlib.Path)
+    m.add_argument("--page", type=int, default=1)
+    m.add_argument("--clip", help="x0,y0,x1,y1 in pt")
+    m.add_argument("--caption", help='caption label, e.g. "Figure 2" or "Fig. 3"')
+    m.add_argument("--body", type=float, help="body text size in pt (for a standalone figure PDF)")
+    m.add_argument("--dpi-hint", type=float, help="for PNG input: render dpi, to report width")
+    m.add_argument("--crop", type=pathlib.Path, help="save the measured region as PNG")
+    m.add_argument("--out", type=pathlib.Path)
+    c = sub.add_parser("compare")
+    c.add_argument("ours", type=pathlib.Path)
+    c.add_argument("refs", type=pathlib.Path, nargs="+")
+    a = ap.parse_args()
+    if a.cmd == "measure":
+        if a.file.suffix.lower() in (".png", ".jpg", ".jpeg"):
+            res = measure_png(a.file, a.dpi_hint)
+        else:
+            clip = fitz.Rect(*map(float, a.clip.split(","))) if a.clip else None
+            res = measure_pdf(a.file, a.page, clip, a.caption, a.crop, a.body)
+        txt = json.dumps(res, ensure_ascii=False, indent=1)
+        if a.out:
+            a.out.parent.mkdir(parents=True, exist_ok=True)
+            a.out.write_text(txt, encoding="utf-8")
+        print(txt)
+    else:
+        ours = json.loads(a.ours.read_text(encoding="utf-8"))
+        refs = []
+        for p in a.refs:                      # a reference file may hold one fingerprint or a list of them
+            r = json.loads(p.read_text(encoding="utf-8"))
+            refs.extend(r if isinstance(r, list) else [r])
+        compare(ours, refs)
+
+
+if __name__ == "__main__":
+    main()

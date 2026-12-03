@@ -92,9 +92,18 @@ def contrast(c1: str, c2: str) -> float:
     return (l1 + 0.05) / (l2 + 0.05)
 
 
+def _text_shade(edge: str, target: float = 4.5) -> str:
+    """the lightest darkening of `edge` that reaches `target` contrast on white (same hue), for small coloured text"""
+    for k in range(0, 41):
+        c = mix(edge, "#000000", k / 100)
+        if contrast(c, "#FFFFFF") >= target:
+            return c
+    return mix(edge, "#000000", 0.4)
+
+
 def _accent(edge: str) -> dict[str, str]:
     return {"edge": edge, "fill": mix(edge, "#FFFFFF", 0.80), "soft": mix(edge, "#FFFFFF", 0.91),
-            "dark": mix(edge, "#000000", 0.38)}
+            "dark": mix(edge, "#000000", 0.38), "text": _text_shade(edge)}
 
 
 _NEUTRAL = {
@@ -410,6 +419,7 @@ class TextItem:
     owner: "Node | None" = None
     halo: bool | str = False   # True = white knockout, or a fill colour
     z: float = 2.0
+    bg: str = ""               # known background for the contrast check (text on a raw shape, e.g. a badge)
     width: float = 0.0
     name: str = ""
 
@@ -562,7 +572,12 @@ class Figure:
         self.raws: list[tuple[float, str, BBox | None]] = []
         self.images: list[dict] = []
         self.size = {"panel": self.body + 1.0, "title": self.body, "label": self.body,
-                     "small": max(self.floor, self.body - 1.0), "code": self.body - 0.5, "tiny": self.floor}
+                     "small": max(self.floor, self.body - 1.0), "code": self.body - 0.5, "tiny": self.floor,
+                     # three-tier type scale (principles.md 5.10): header (set bold) > label > note (set muted)
+                     "head": round(self.body * 1.25 * 2) / 2, "note": max(self.floor, self.body - 1.0)}
+        # line-weight tiers in pt (principles.md 5.10): neighbouring tiers differ by >= 1.6x so they read apart
+        # at print size; ISO 128 drawing practice uses the same idea with a 2:1 thick:thin ratio
+        self.lw = {"main": 1.1, "focus": 0.9, "module": 0.6, "frame": 0.4, "hair": 0.3}
 
     def text_width(self, text: str, size: float, *, fam: str = "sans", bold: bool = False,
                    italic: bool = False) -> float:
@@ -611,8 +626,9 @@ class Figure:
     def text(self, x: float, y: float, content: str, *, size: float | str = "label", color: str = "ink",
              bold: bool = False, italic: bool = False, fam: str = "sans", anchor: str = "start",
              valign: str = "baseline", line_gap: float = 1.18, halo: bool = False, owner: Node | None = None,
-             name: str = "") -> list[TextItem]:
-        """Free text. anchor: start|middle|end. valign: baseline|middle|top (of the whole block)."""
+             name: str = "", bg: str | None = None) -> list[TextItem]:
+        """Free text. anchor: start|middle|end. valign: baseline|middle|top (of the whole block).
+        bg: the colour actually behind the text when it sits on a raw shape (only used by the contrast check)."""
         sz = self._sz(size)
         col = self.color(color)
         lines = content.split("\n")
@@ -628,7 +644,8 @@ class Figure:
             runs = parse_rich(line, fam=fam, bold=bold, italic=italic, text_font=self.text_font)
             w = runs_width(runs, sz)
             lx = x - (w / 2 if anchor == "middle" else w if anchor == "end" else 0)
-            it = TextItem(lx, y0 + k * line_gap * sz, runs, sz, col, owner=owner, halo=halo, width=w, name=name)
+            it = TextItem(lx, y0 + k * line_gap * sz, runs, sz, col, owner=owner, halo=halo, width=w, name=name,
+                          bg=self.color(bg) if bg else "")
             items.append(it)
             self.texts.append(it)
         if owner is not None:
@@ -757,7 +774,8 @@ class Figure:
                 bend: float = 0.45, name: str = "") -> Connector:
         """Wire from src to dst. src/dst: Node, Port, or (x, y).
 
-        kind: data (solid), control (dashed), aux (dotted, muted), write (dashed, accent colour)
+        kind: main (the spine: ink, heaviest tier), data (solid), control (dashed), aux (dotted, muted),
+              write (dashed, accent colour), leader (hairline, muted: label or inset pointers; pass arrow='none')
         route: auto | straight | hv | vh | hvh | vhv | curve. `mid` sets the middle coordinate of hvh/vhv.
                curve: one smooth cubic that leaves and enters along the port normals (the look of
                hand-drawn architecture figures for wires into (+)/(x) junctions); `bend` scales the
@@ -766,7 +784,8 @@ class Figure:
         snap: 'src' moves the source port to line up with the destination port (straight wire),
               'dst' the reverse. Use it instead of hand-computing src_frac/dst_frac.
         """
-        defaults = {"data": (self.pal["line"], 0.75, None), "control": (self.pal["line"], 0.75, "2.4 1.6"),
+        defaults = {"main": (self.pal["ink"], self.lw["main"], None), "leader": (self.pal["muted"], self.lw["hair"], None),
+                    "data": (self.pal["line"], 0.75, None), "control": (self.pal["line"], 0.75, "2.4 1.6"),
                     "aux": (self.pal["muted"], 0.6, "0.9 1.3"), "write": (self.pal["a"]["edge"], 0.75, "2.4 1.6")}
         col0, w0, dash = defaults[kind]
         col = self.color(color) if color else col0
@@ -1300,7 +1319,7 @@ class Figure:
         # 7 contrast
         for t in self.texts:
             cont = [n for n in self.nodes if n.fill and inside(t.bbox, n.bbox, tol=0.5)]
-            bg = min(cont, key=lambda n: n.w * n.h).fill if cont else "#FFFFFF"
+            bg = t.bg or (t.halo if isinstance(t.halo, str) else "") or                 (min(cont, key=lambda n: n.w * n.h).fill if cont else "#FFFFFF")
             cr = contrast(t.color, bg)
             if cr < 4.5:
                 Wn(f"low contrast {cr:.1f}:1 for {txt(t)!r} on {bg}")
@@ -1702,6 +1721,25 @@ def group(fig: Figure, nodes: Sequence[Node], *, pad: float = 3.0, label: str = 
     return nd
 
 
+def zone(fig: Figure, x: float, y: float, w: float, h: float, *, color: str = "frozen", title: str = "",
+         depth: float = 0.5, edge: bool = False, name: str = "") -> Node:
+    """Figure-ground wash behind a real group (a stage, the focal mechanism, a train-only region): an opaque very
+    light tint (white mixed with the accent's soft shade; depth 0..1, default 0.5 stays near-white) with no frame
+    unless edge=True. `title` is set in the header tier (bold, coloured text shade) at the top-left. Opaque, so PDF
+    and PowerPoint agree. Use at most about three per figure and only where membership is real (principles.md 5.10)."""
+    acc = fig.pal[color] if isinstance(fig.pal.get(color), dict) else None
+    base = acc["soft"] if acc else (fig.pal["frozen_fill"] if color in ("frozen", "grey", "gray") else fig.color(color))
+    fill = mix("#FFFFFF", base, max(0.0, min(1.0, depth)))
+    stroke = (acc["edge"] if acc else fig.pal["border"]) if edge else None
+    nd = Node(x, y, w, h, fill, stroke, fig.lw["hair"], fig.corner + 1, None, name=name or title or "zone", z=-1.5,
+              container=True)
+    fig.nodes.append(nd)
+    if title:
+        tc = acc["text"] if acc else "ink"
+        fig.text(x + 4.0, y + 3.0, title, size="head", bold=True, color=tc, valign="top", owner=nd)
+    return nd
+
+
 def brace(fig: Figure, a: tuple[float, float], b: tuple[float, float], *, side: str = "above", depth: float = 4.0,
           label: str = "", color: str = "muted", width: float = 0.6, name: str = "") -> Node:
     """Curly brace spanning a->b (horizontal or vertical) that opens towards `side`
@@ -1810,7 +1848,138 @@ def distribution(fig: Figure, x: float, y: float, w: float, h: float, *, mu: flo
     return nd
 
 
+
+# --------------------------------------------------------------------------------------
+# Equation- and data-driven glyphs (2026-12-02; vocabulary/catalog.json). Geometry is computed from the inputs.
+# --------------------------------------------------------------------------------------
+def _eig2(S):
+    """eigen-decomposition of a symmetric 2x2 matrix -> (l1 >= l2, angle of the l1 eigenvector in radians)."""
+    a, b, d = float(S[0][0]), float(S[0][1]), float(S[1][1])
+    tr, det = a + d, a * d - b * b
+    disc = math.sqrt(max(tr * tr / 4 - det, 0.0))
+    l1, l2 = tr / 2 + disc, tr / 2 - disc
+    ang = 0.5 * math.atan2(2 * b, a - d)
+    return l1, l2, ang
+
+
+def cov_ellipse(fig: Figure, cx: float, cy: float, Sigma, *, scale: float = 10.0, n_sigma: float = 1.0,
+                style: str = "frozen", axes: bool = False, name: str = "") -> Node:
+    """n-sigma contour of a 2x2 covariance Sigma (computed, not hand-drawn). scale = pt per unit; y points up.
+    To show a linear map M, pass M @ Sigma @ M.T with the same scale."""
+    l1, l2, ang = _eig2(Sigma)
+    if l2 < -1e-12:
+        raise ValueError("Sigma must be positive semi-definite")
+    rx, ry = n_sigma * math.sqrt(max(l1, 0)) * scale, n_sigma * math.sqrt(max(l2, 0)) * scale
+    st = fig.style(style)
+    # emit the rotated contour as an explicit path (Office export ignores transform= on <ellipse>)
+    ca, sa = math.cos(ang), math.sin(ang)
+    pts = []
+    for i in range(96):
+        t = 2 * math.pi * i / 96
+        ex, ey = rx * math.cos(t), ry * math.sin(t)
+        pts.append((cx + ex * ca - ey * sa, cy - (ex * sa + ey * ca)))
+    d = "M " + " L ".join(f"{px:.2f} {py:.2f}" for px, py in pts) + " Z"
+    svg = (f'<path d="{d}" fill="{st["fill"] or "none"}" stroke="{st["stroke"] or fig.pal["line"]}" stroke-width="0.6" '
+           f'stroke-linejoin="round"/>')
+    if axes:
+        for r, a in ((rx, ang), (ry, ang + math.pi / 2)):
+            dx, dy = r * math.cos(a), -r * math.sin(a)
+            svg += (f'<line x1="{cx - dx:.2f}" y1="{cy - dy:.2f}" x2="{cx + dx:.2f}" y2="{cy + dy:.2f}" '
+                    f'stroke="{st["stroke"] or fig.pal["line"]}" stroke-width="0.4" stroke-dasharray="1.2 1.2"/>')
+    ext = max(rx, ry)
+    fig.raw(svg, z=0.2, bbox=(cx - ext, cy - ext, cx + ext, cy + ext))
+    nd = Node(cx - ext, cy - ext, 2 * ext, 2 * ext, None, None, 0.0, 0.0, None, shape="none",
+              name=name or "cov_ellipse", allow_overlap=True)
+    fig.nodes.append(nd)
+    return nd
+
+
+def prob_bars(fig: Figure, x: float, y: float, w: float, h: float, probs: Sequence[float], *,
+              labels: Sequence[str] = (), compare: Sequence[float] | None = None, style: str = "a",
+              compare_style: str = "frozen", name: str = "") -> Node:
+    """Discrete distribution as bars on a zero baseline (probabilities share one vertical scale, 1.0 = full height
+    unless the largest value is smaller, in which case the axis tops at the largest value and says so via bar length).
+    compare: a second distribution drawn as outlined bars side by side (e.g. frozen vs edited)."""
+    n = len(probs)
+    top = max(list(probs) + list(compare or []) + [1e-9])
+    slot = w / n
+    st, cs = fig.style(style), fig.style(compare_style)
+    s = [f'<line x1="{x:.2f}" y1="{y + h:.2f}" x2="{x + w:.2f}" y2="{y + h:.2f}" stroke="{fig.pal["line"]}" stroke-width="0.5"/>']
+    for i, p in enumerate(probs):
+        bw = slot * (0.36 if compare is not None else 0.6)
+        bx = x + i * slot + slot * (0.12 if compare is not None else 0.2)
+        bh = h * p / top
+        s.append(f'<rect x="{bx:.2f}" y="{y + h - bh:.2f}" width="{bw:.2f}" height="{bh:.2f}" fill="{st["stroke"]}"/>')
+        if compare is not None:
+            ch = h * compare[i] / top
+            s.append(f'<rect x="{bx + bw + slot * 0.04:.2f}" y="{y + h - ch:.2f}" width="{bw:.2f}" height="{ch:.2f}" '
+                     f'fill="{cs["fill"] or "#FFFFFF"}" stroke="{cs["stroke"] or fig.pal["line"]}" stroke-width="0.5"/>')
+    fig.raw("".join(s), z=0.2, bbox=(x, y, x + w, y + h))
+    for i, lab in enumerate(labels):
+        fig.text(x + (i + 0.5) * slot, y + h + 1.5, lab, size="small", fam="mono", anchor="middle", valign="top")
+    nd = Node(x, y, w, h, None, None, 0.0, 0.0, None, shape="none", name=name or "prob_bars", allow_overlap=True)
+    fig.nodes.append(nd)
+    return nd
+
+
+def waveform(fig: Figure, x: float, y: float, w: float, h: float, samples: Sequence[float], *,
+             color: str = "line", vmin: float | None = None, vmax: float | None = None, width: float = 0.6,
+             baseline: bool = False, name: str = "") -> Node:
+    """Polyline of real or formula-generated samples across [x, x+w]. Pass shared vmin/vmax for traces that are
+    compared on one amplitude scale."""
+    lo = min(samples) if vmin is None else vmin
+    hi = max(samples) if vmax is None else vmax
+    span = (hi - lo) or 1.0
+    n = len(samples)
+    pts = " ".join(f"{x + w * i / max(n - 1, 1):.2f},{y + h - h * (v - lo) / span:.2f}" for i, v in enumerate(samples))
+    svg = f'<polyline points="{pts}" fill="none" stroke="{fig.color(color)}" stroke-width="{width:.2f}" stroke-linejoin="round"/>'
+    if baseline and lo < 0 < hi:
+        y0 = y + h - h * (0 - lo) / span
+        svg = (f'<line x1="{x:.2f}" y1="{y0:.2f}" x2="{x + w:.2f}" y2="{y0:.2f}" stroke="{fig.pal["hair"]}" '
+               f'stroke-width="0.4"/>') + svg
+    fig.raw(svg, z=0.3, bbox=(x, y, x + w, y + h))
+    nd = Node(x, y, w, h, None, None, 0.0, 0.0, None, shape="none", name=name or "waveform", allow_overlap=True)
+    fig.nodes.append(nd)
+    return nd
+
+
+def graph(fig: Figure, pos: dict, edges: Sequence[tuple], *, r: float = 3.2, node_style: dict | None = None,
+          edge_color: str = "line", directed: Sequence[tuple] = (), arrow_color: str = "a", name: str = "") -> dict:
+    """Nodes at given positions (pt) and straight edges between them. node_style={id: style}; `directed` lists edges
+    drawn with an arrowhead pointing at the second node (e.g. messages to a centre node). Returns {id: Node}."""
+    out = {}
+    lines = []
+    for a, b in edges:
+        (x1, y1), (x2, y2) = pos[a], pos[b]
+        d = math.hypot(x2 - x1, y2 - y1) or 1.0
+        ux, uy = (x2 - x1) / d, (y2 - y1) / d
+        lines.append(f'<line x1="{x1 + ux * r:.2f}" y1="{y1 + uy * r:.2f}" x2="{x2 - ux * r:.2f}" y2="{y2 - uy * r:.2f}" '
+                     f'stroke="{fig.color(edge_color)}" stroke-width="0.6"/>')
+    for a, b in directed:
+        (x1, y1), (x2, y2) = pos[a], pos[b]
+        d = math.hypot(x2 - x1, y2 - y1) or 1.0
+        ux, uy = (x2 - x1) / d, (y2 - y1) / d
+        tx, ty = x2 - ux * (r + 0.8), y2 - uy * (r + 0.8)
+        L = 3.4
+        bx, by = tx - ux * L, ty - uy * L
+        col = fig.color(arrow_color)
+        lines.append(f'<line x1="{x1 + ux * (r + 2):.2f}" y1="{y1 + uy * (r + 2):.2f}" x2="{bx:.2f}" y2="{by:.2f}" '
+                     f'stroke="{col}" stroke-width="0.9"/>')
+        lines.append(f'<path d="M {tx:.2f} {ty:.2f} L {bx - uy * L * 0.45:.2f} {by + ux * L * 0.45:.2f} '
+                     f'L {bx + uy * L * 0.45:.2f} {by - ux * L * 0.45:.2f} Z" fill="{col}"/>')
+    xs = [p[0] for p in pos.values()]; ys = [p[1] for p in pos.values()]
+    fig.raw("".join(lines), z=0.2, bbox=(min(xs), min(ys), max(xs), max(ys)))
+    for k, (cx, cy) in pos.items():
+        st = fig.style((node_style or {}).get(k, "plain"))
+        nd = Node(cx - r, cy - r, 2 * r, 2 * r, st["fill"] or "#FFFFFF", st["stroke"] or fig.pal["line"], 0.6, r, None,
+                  shape="circle", name=f"{name or 'g'}:{k}", allow_overlap=True)
+        fig.nodes.append(nd)
+        out[k] = nd
+    return out
+
+
 __all__ = ["Figure", "Node", "Port", "VENUES", "make_palette", "mix", "contrast", "text_width", "parse_rich",
            "icon", "badge", "layer_stack", "zoom_cone", "stacked_cards", "matrix_grid", "lora", "gate_track",
            "code_card", "legend", "group", "brace", "vector", "token_strip", "distribution",
+           "cov_ellipse", "prob_bars", "waveform", "graph",
            "svg_to_pdf", "find_browser"]

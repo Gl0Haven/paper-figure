@@ -5,13 +5,13 @@ description: >-
   teasers, mechanism and pipeline figures. Reads the paper first (requirements come from the paragraphs
   that cite the figure), decides what the figure must show, merge or leave out, explores structurally
   different compositions before any drawing code, fixes them in a library-free Design Spec, then draws
-  pure vector at exact column width with figkit (or hybrid: generated text-free visual modules assembled
-  with vector text and connectors). Hard checks cover faithfulness, geometry and
-  publication rules; design review checks hierarchy, containers and text dependence; comparison with
-  neighbour figures at print scale. Exports editable PowerPoint (.pptx) and Visio (.vsdx). Keeps a
-  per-author profile. Use for "画图 / 方法图 / 架构图 / 模型图 / 示意图 /
-  Figure 1 / teaser / 主图创意 / 让图更直观 / 图太丑 / 有 AI 味 / 改图 / 审图 / 学这几张图的风格 / 导出 PPT
-  或 Visio 可编辑版 / 这张图该画什么", and for auditing any figure PDF. For chart code use nature-figure.
+  pure vector at exact column width with figkit (or hybrid: generated text-free modules plus vector text
+  and connectors). Hard checks cover faithfulness, geometry and publication rules; design review checks
+  hierarchy, containers and text dependence; neighbour comparison at print scale. Exports editable
+  .pptx / .vsdx. 206 computed units, 24 compositions, licensed icons; drafts captions. Keeps a per-author
+  profile. Use for "画图 / 方法图 / 架构图 / 模型图 / 示意图 / Figure 1 / teaser / 主图创意 / 让图更直观 /
+  图太丑 / 有 AI 味 / 改图 / 审图 / 学这几张图的风格 / 导出 PPT 或 Visio 可编辑版 / 这张图该画什么", and
+  auditing any figure PDF. For chart code use nature-figure.
 ---
 
 # Paper Figure
@@ -25,9 +25,9 @@ description: >-
 - 方法图、teaser、机制图、流水线、数据构建图 → 本技能全流程，默认纯矢量。
 - 需要精细装置、场景、硬件结构或复杂机理视觉模块的图 → 同一流程，在 Design Spec 里标出哪些模块走**混合构图**（`image-generator` 生成无字模块，`fig.image()` 嵌入，文字、公式、连线仍为矢量），规范见 principles.md 第 10 节。
 - 定量图（曲线、柱状、散点、热力图）→ 代码交给 `nature-figure`，尺寸、配色、检查按 [data-plots.md](references/data-plots.md)。
-- 只检查一张现成的图（任何工具画的）→ 第 6 步。
+- 只检查一张现成的图（任何工具画的）→ 第 7 步。
 - 写图注 → `prose`。中文专利附图另有规范（黑白线条、附图标记），只借用本技能的检查脚本。
-- 附录图、小的辅助图可以跳过第 3 步的并行构思，直接写一个简短的 Design Spec。
+- 附录图、小的辅助图可以跳过第 4 步的并行构思，直接写一个简短的 Design Spec。
 
 ## 规则分四级（详见 principles.md 第 2 节）
 
@@ -40,50 +40,50 @@ description: >-
 ## 流程
 
 **0. 读档案。** `python ~/.claude/skills/paper-figure/scripts/profile.py context --type <图的角色> --venue <预设> --domain <领域>`。
-档案不存在先 `init`。L4 规则照做；"以前出过的毛病"作为自查清单；"以前的构图决定"只当参考理由，换领域、换科学对象时不硬套。
+档案不存在先 `init`。L4 规则照做；"以前出过的毛病"作为自查清单；"以前的构图决定"只当参考理由。修订已有的图时，先读它的设计记录（requirements.md 第 8 节）。
 
-**1. 读懂。** 按 [requirements.md](references/requirements.md)：
-- `paper_context.py scan <main.tex> --label <fig:x>`（PDF / Markdown 用 `--fig N`）拿到提及段落、面板、图注、符号表、首次引用与定义位置；
-  再读摘要、贡献、方法节。
-- 用画图视角向作者复述：一句话；拿一个真实输入走一遍机制；和近邻在结构上的不同；想让读者记住的画面。
-- 写需求简报：角色、提及表、Must / Could / Won't / 不能暗示（每条有来源）、符号表、理解题。只问会改变画面的事。
+**1. 论文里的位置。** 按 [manuscript.md](references/manuscript.md)：论文有多张图时，`paper_context.py list <main.tex>` 列出全部图和引用位置，
+做全文图计划：每张图的局部读者任务、视觉贡献、与图注 / 正文 / 其他图的分工；用删除、替换、位置、重叠、理解五个检验决定留、拆、并、换、删。
+不规定图的数量；不是每张图都要呈现证据。总览图和 teaser 先框定论文带来的新东西。
+同时按 [figure-text.md](references/figure-text.md) 定图内文字、图注、正文引用句各放什么（第 2 节），术语和符号四处同名（第 5 节）。
 
-**2. 科学抽象。** 写抽象台账（requirements.md 第 5 节）：论文里每一项相关内容的去向，
-可见 / 合并 / 提炼 / 移出（图注、正文、附录）/ 删除 / 编码为图形关系 / 夸大或规整，每项写理由。
-同时列出这张图的**科学对象**（矩阵、向量、序列、空间场、时序、状态、分布、图结构……）和**关系**（属于、对应、先后、开合、相加……），
-它们是构图的原材料。
+**2. 读懂这张图。** 按 [requirements.md](references/requirements.md)：
+- `paper_context.py scan <main.tex> --label <fig:x>`（PDF / Markdown 用 `--fig N`）拿到提及段落、面板、图注、符号表；再读摘要、贡献、方法节。
+- 用画图视角向作者复述（第 9 节）；写需求简报（第 4 节）；只问会改变画面的事。
+- 有完整研究项目时，只读与这张图的命题直接相关的代码和数据，写证据台账（第 5 节，状态：已确认 / 暂定 / 理论 / 示意 / 未验证假设）；不改实验代码和数据。
 
-**3. 独立构思（主图必做）。** 按 [concept-design.md](references/concept-design.md)：
-- 先请作者说出他想要的画面（作者没有想法时再由我提）。
-- 在看任何模板之前，并行出至少三个本质不同的构图：惯例驱动、对象驱动、机制驱动，必要时加证据驱动。
-  "本质不同"指主角、主空间轴、核心关系的编码三项里至少两项不同；换颜色、换局部模块、换排版不算。
-- 草图用文字线框或手绘级的简图表示，不用 figkit 部件起稿。
-- 与近邻主图按印刷比例并排（`board.py --true-size`），附推荐和每个方案适合突出什么，作者选。选中和被否的方案都记理由
-  （`profile.py composition`）。最终选传统骨架也可以，但要说明它为什么适合本方法。
+**3. 科学抽象。** 抽象台账（第 6 节）：每项内容的去向（可见 / 合并 / 提炼 / 编码 / 夸大或规整 / 移出 / 删除）；列出科学对象的真实形态和关系。
+科学范围、视觉颗粒度、渲染保真度是三个独立的属性（manuscript.md 第 4 节）。
 
-**4. 写 Design Spec。** 模板在 requirements.md 第 6 节：科学命题、对象、关系、信息流、视觉层级、视觉编码、构图、内容取舍、
-对 L3 默认值的违背及理由。不写绘图库 API。作者确认后进入实现。
+**4. 宏观构图（主图必做）。** 按 [concept-design.md](references/concept-design.md)：先请作者说画面；并行出本质不同的构图
+（主角、主空间轴、核心关系编码三项里至少两项不同）；草图可以是文字线框、手绘、代码低保真图，或图像生成模型的候选
+（[generative-design.md](references/generative-design.md)：先探测宿主有没有生图能力，没有就不伪造）。这些都只是构图参考，不是科学来源。
+与近邻主图按印刷比例并排，作者选；选中和被否的方案都记理由。
+组合库 `scripts/vocab.py comp` 有 24 种常见组合（单元、版式、阅读顺序、细节要求、常见错误、图文分工），8 种有成品（`examples/gallery/compositions/`），只当起点，不套模板。
 
-**5. 实现与导出。** 用 figkit 按最终尺寸实现 Design Spec（API 见 [figkit-api.md](references/figkit-api.md)）。
-部件只是实现手段，Design Spec 里没有的部件不加。`fig.export(stem)` 自带场景检查，有 ERROR 拒绝导出；
-需要手调时加 `office=("pptx",)` 或 `("pptx", "vsdx")`。在项目原有的图目录里原地覆盖，不建 `_v2` 副本。
-混合构图：先在脚本里定好模块槽位和端口，生成一个代表模块验证协调度，再逐个补齐；生成图里不带文字、公式、箭头；嵌入分辨率在印刷尺寸下 ≥ 300 dpi；用过 `fig.image()` 时导出默认允许位图。
+**5. Design Spec、glyph 规格、Implementation Plan。** Design Spec（requirements.md 第 7 节）只写科学对象、关系、空间组织、视觉映射、阅读顺序、
+层级和抽象边界，每个对象注明语义层与几何来源（[vocabulary.md](references/vocabulary.md) 第 2 节）；不出现绘图库 API。
+再为反复出现的对象写 glyph 规格（7.1 节；图元目录用 `scripts/vocab.py search` 检索），先渲染一个代表性局部请作者确认。
+`scripts/glyphs.py` 有 206 个按公式或数据计算的单元（11 族，总览见 `examples/gallery/units_gallery.png`）；读者需要认出的实物（器材、生物、细胞）用 `scripts/assets.py` 检索授权图标，方法自己的计算对象不用图标。
+最后写 Implementation Plan（7.2 节），决定每个对象用 figkit、raw SVG、公式计算、数据脚本还是混合模块。
 
-**6. 检查。** 按 [critic.md](references/critic.md)：
-- 硬检查（L1、L2，必须过）：`qa_figure.py`（混合构图加 `--allow-raster`）、`paper_context.py check`、对照方法节逐项核忠实性。
-- 设计审查（默认做，不打分）：换主题测试、去容器测试、去文字测试（看 `qa_figure.py` 产出的 `notext.png`）、视觉层级、冗余编码、科学特异性；
-  每个问题判断是局部修改还是要回到第 3 步重新构图。
-- 同比例对照：`board.py <qa目录>/cmp.png fig.pdf <近邻...> --true-size`，主会话自己看，差距写进交付说明。
-  `fingerprint.py compare` 用来了解比例、发现问题，不是让图进入同一分布的目标。
+**6. 语义矢量重建与导出。** 按 glyph 规格逐个对象重建（API 见 [figkit-api.md](references/figkit-api.md)），不描摹生成图、不继承未核实的标签和数值。
+`fig.export(stem)` 自带场景检查；需要手调时加 `office=("pptx",)` 或 `("pptx", "vsdx")`；也可以写 PowerPoint 友好的 SVG（插入后"转换为形状"）。
+在项目原有的图目录里原地覆盖，不建 `_v2` 副本。混合构图按 principles.md 第 10 节。外部素材按 [resources.md](references/resources.md) 记来源与许可。
 
-**7. 迭代，直到作者认可。** 每轮把成图和对照板一起给作者；作者的意见优先于任何启发。独立审查子代理是可选项，作者要求时才做。
+**7. 检查。** 按 [critic.md](references/critic.md)：
+- 硬检查（L1、L2，必须过）：`qa_figure.py`、`paper_context.py check`、对照方法节逐项核忠实性。
+- 图文搭配：figure-text.md 第 7 节核对；交付时附图注草稿（标题句写结论或机制）和正文引用句。
+- 设计审查（C，不打分）：换主题、去容器、去文字（`notext.png`）、层级（`squint.png` 和 `hierarchy` 报告的线宽档、文字档、最大空白块，principles.md 5.10–5.11）、冗余、科学特异性、颗粒度与保真度分开看；局部改还是回到第 4 步重新构图。
+- 设计与实现一致（C2）；修订守住设计记录（C3）。
+- 裁切图和论文版面都要看（D）：连同图注和周围正文；与其他图是否互补、不重复。同比例对照用 `board.py --true-size`。
 
-**8. 记档案。** 缺陷 `profile.py defect`；作者的明确偏好 `observe`（范围带上图的角色和领域）；构图决定 `composition`。
-一次任务里的决定不升级为全局规则。见 [learning.md](references/learning.md)。
+**8. 迭代与记录。** 作者的意见优先于任何启发。更新设计记录（requirements.md 第 8 节）；缺陷 `profile.py defect`；明确偏好 `observe`；
+构图决定 `composition`。一次任务里的决定不升级为全局规则（[learning.md](references/learning.md)）。
 
 ## 交付
 
-- 文件：生成脚本、需求简报（含抽象台账和 Design Spec，主图附构图草图和对比板）、混合模块素材（如有）、`.svg`、`.pdf`、`.png`，按需 `.pptx` / `.vsdx`。
+- 文件：生成脚本、需求简报（含证据台账、抽象台账、Design Spec、glyph 规格，主图附构图草图和对比板）、设计记录、混合模块素材（如有）、`.svg`、`.pdf`、`.png`，按需 `.pptx` / `.vsdx`。
 - 嵌入了生成模块的图，交付和图注里如实标为"混合文件（矢量文字与连线 + 嵌入示意模块）"，不称全矢量，不充作实拍照片。
 - 作者在 PowerPoint / Visio 里手调过的版本就是新的源：之后的修改在它上面做，或把改动同步回脚本。
 - 说明：改了什么；硬检查结果（ERROR / WARN 数）；设计审查发现的问题和处理；同比例对照里还差在哪；违背了哪些 L3 默认值、为什么；
@@ -91,13 +91,18 @@ description: >-
 
 ## 文件
 
-- `scripts/figkit.py`：画布、节点、端口连线、数学文字、科学对象与关系图元、混合模块嵌入（`fig.image`）、lint、导出。
+- `scripts/figkit.py`：画布、节点、端口连线、数学文字、科学对象图元（向量、矩阵、低秩、token 序列、分布、协方差椭圆、离散分布柱、波形、图结构）、混合模块嵌入、lint、导出。
+- `scripts/vocab.py` + `vocabulary/catalog.json`：可检索的科学视觉图元目录（217 条：语义、编码、几何约束、三级细节、常见误画）；`vocab.py comp` 查 `vocabulary/compositions.json` 的 24 种组合。
+- `scripts/glyphs.py`：206 个计算单元（数学、统计、神经网络、信号、电路、物理、化学生物、系统、视觉、结构、标注）和 `asset()` / `write_credits()`。
+- `scripts/assets.py` + `scripts/svgclean.py` + `vocabulary/assets_index.json`：Bioicons、Health Icons、SBOL Visual 的取回、索引（4456 个，含许可与 Office 等级）、检索、样张；第三方 SVG 清洗成可编辑路径。
+- `examples/gallery/`：单元总览、素材样张、8 张组合成品及其图注与引用句示范（`compositions/README.md`）。
 - `scripts/qa_figure.py`：任意 PDF 的成品检查、分块渲染、灰度图和去字图（`notext.png`）。
-- `scripts/fingerprint.py`：图的比例指纹与对照比较。
+- `scripts/paper_context.py`：从论文抽取图的需求证据；`list` 给出全文图清单与引用位置；`check` 核对图与正文、图注一致。
+- `scripts/fingerprint.py`、`scripts/board.py`：比例指纹；同比例对照板。
 - `scripts/profile.py`：画图档案（规则、观察、缺陷、构图决定、参考图）。
 - `scripts/office_export.py`：可编辑 PowerPoint / Visio 导出与回读偏差检查。
-- `scripts/board.py`：构图对比板；`--true-size` 与近邻按印刷比例并排。
-- `scripts/paper_context.py`：从论文抽取图的需求证据，交付时核对图与正文、图注一致。
-- `examples/`：`demo_method.py`、`smoke_primitives.py`；`examples/cases/` 是跨领域设计案例。
-- `references/`：requirements（读懂、抽象、Design Spec）、concept-design（独立构思）、principles（规则分级与设计启发）、
-  critic（硬检查与设计审查）、reference-study（三种参考来源）、archetypes（候选构图库）、figkit-api、learning、data-plots、venues、sources。
+- `examples/`：`demo_method.py`、`smoke_primitives.py`；`examples/cases/`：跨领域案例（文字构图 + `render_cases.py` 渲染的可编辑矢量图、glyph 规格与设计记录）。
+- `references/`：manuscript（论文里的图）、figure-text（图、图注、正文怎样分工，有文献依据）、requirements（简报、证据、抽象、Design Spec、glyph、Implementation Plan、设计记录）、
+  concept-design（宏观构图）、vocabulary（图元、语义层、glyph 规格）、generative-design（图像模型、宏观—微观、宿主探测）、
+  principles（规则分级与设计启发）、critic（检查与审查）、reference-study（读懂参考图）、resources（素材来源与许可）、
+  archetypes、figkit-api、learning、data-plots、venues、sources。

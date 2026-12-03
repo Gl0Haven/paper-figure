@@ -18,7 +18,7 @@
 | 作者偏好 | "全文统一 Times""配色我来定" | `observe --src explicit`，作者同意后 `promote` | 在作者说的范围内 |
 | 领域惯例 | 模型编辑方向的方法图常用冻结主干加放大层 | 参考图卡片（reference-study.md），必要时 `observe --src exemplar`，范围带领域 | 只在这个领域、这种图的角色 |
 | 条件化设计经验 | "分组靠对齐已经够时，去掉外框更清楚" | Design Spec 的违背记录；多次任务都成立再 `observe` | 写明条件后可以 |
-| 单次任务决定 | 这张 Figure 1 选了机制驱动构图、否了以输入序列为主角的构图 | `composition`（构图决定） | 不能，只作为以后的参考理由 |
+| 单次任务决定 | 这张 Figure 1 选了机制驱动构图、否了程序条构图 | `composition`（构图决定） | 不能，只作为以后的参考理由 |
 
 试用中最大的错误是把单次任务的拒绝推广成了全局规则（"首轮概念被否" → "主图默认沿用近邻骨架"）。记录时先问：这是哪一类？
 
@@ -44,7 +44,7 @@ python ~/.claude/skills/paper-figure/scripts/profile.py context --type method --
 
 每轮审查（critic.md 的 A/B/C/D）发现的问题，按类别记进缺陷台账。类别用短横线英文，例如：
 `text-too-small`、`too-many-words`、`wire-through-text`、`arrow-misses-border`、`near-misaligned`、`type3-font`、
-`raw-identifier`（`w_key` 原样出现）、`requirement-not-prioritized`（需求没有取舍）、`number-not-in-paper`、`emoji-glyph`、`legend-mismatch`、`ui-card-look`、`color-only-encoding`、
+`raw-identifier`（`w_pack` 原样出现）、`requirement-not-prioritized`（需求没有取舍）、`number-not-in-paper`、`emoji-glyph`、`legend-mismatch`、`ui-card-look`、`color-only-encoding`、
 `example-dominates`（例子比方法更显眼）。
 `ui-card-look`、`example-dominates`、`requirement-not-prioritized` 这类偏设计判断的类别可以记，但不补成自动检查，它们是否成立取决于构图（critic.md C 节）。
 
@@ -64,7 +64,7 @@ python profile.py defect --same D1 --example "fig3 5.2pt"
 作者接受或否掉一个构图时，记构图决定，理由比结果重要：
 
 ```bash
-python profile.py composition --fig "Fig.1 构图 A" --drive object --status rejected   --reason "输入序列做主角看不出新增模块装在哪一层" --scope method/acl/composition/model-editing
+python profile.py composition --fig "Fig.1 构图 A" --drive object --status rejected   --reason "输入序列做主角，看不出新模块装在哪一层" --scope method/acl/composition/model-editing
 ```
 
 

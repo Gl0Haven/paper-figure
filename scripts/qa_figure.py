@@ -8,10 +8,13 @@ What it checks
   ERROR  page count != 1, Type 3 or non-embedded fonts, text below the venue floor
          *after* scaling to the column width, overlapping text lines
   WARN   width differs from the column (fonts get rescaled), raster images, text crossed by
-         a drawn line, text spilling out of the rectangle it sits in, > 4 accent hue families
-  INFO   effective font range, word count and density, colour count, stroke widths
+         a drawn line, text spilling out of the rectangle it sits in, > 4 accent hue families,
+         a single line-weight or type tier, an empty block over 15% of the content area
+  INFO   effective font range, word count and density, colour count, stroke widths, hierarchy
+         (line-weight tiers, type tiers, largest empty block, occupied share)
 
-Renders (when --out is given): preview.png (300 dpi), gray.png (grayscale), tiles/tile_rXcY.png
+Renders (when --out is given): preview.png (300 dpi), gray.png (grayscale), notext.png (text removed),
+squint.png (blurred grayscale: where the visual mass sits), tiles/tile_rXcY.png
 (450 dpi, overlapping) for close visual inspection. Look at the tiles, not only the preview:
 a downsampled preview hides collisions and broken joints.
 Exit code 1 when any ERROR is found.
@@ -96,6 +99,126 @@ def _font_class(font_name: str) -> str:
     if any(k in n for k in ("arial", "helvetica", "sans", "calibri", "verdana", "segoe", "inter", "helv")):
         return "sans"
     return "serif"
+
+
+def _tiers(weighted: dict, ratio: float, min_share: float, counts: dict | None = None,
+           min_count: int = 3) -> list[tuple[float, float]]:
+    """Group sorted values that stay within `ratio` of their group's smallest value (anchored, so a run of
+    close widths 0.35, 0.4, ... 1.2 cannot chain into one group); return (weighted mean, share %)
+    for groups holding at least `min_share` of the total weight, or (with `counts`) at least `min_count`
+    separate items: three short spine arrows are a tier even if their summed length is small."""
+    total = sum(weighted.values()) or 1.0
+    groups, cur = [], []
+    for v in sorted(weighted):
+        if cur and v > cur[0] * ratio:
+            groups.append(cur)
+            cur = []
+        cur.append(v)
+    if cur:
+        groups.append(cur)
+    out = []
+    for g in groups:
+        wsum = sum(weighted[v] for v in g)
+        if wsum / total >= min_share or (counts is not None and sum(counts.get(v, 0) for v in g) >= min_count):
+            out.append((round(sum(v * weighted[v] for v in g) / wsum, 2), round(100.0 * wsum / total, 1)))
+    return out
+
+
+def _seg_len(it) -> float:
+    if it[0] == "l":
+        return abs(it[2] - it[1])
+    if it[0] == "c":
+        return abs(it[2] - it[1]) + abs(it[3] - it[2]) + abs(it[4] - it[3])
+    if it[0] == "re":
+        r = it[1]
+        return 2 * (r.width + r.height)
+    if it[0] == "qu":
+        q = it[1]
+        return abs(q.ul - q.ur) + abs(q.ur - q.lr) + abs(q.lr - q.ll) + abs(q.ll - q.ul)
+    return 0.0
+
+
+def _largest_empty_rect(empty) -> tuple[int, int, int, int, int]:
+    """Largest axis-aligned all-True rectangle in a boolean grid (histogram method): (area, row, col, h, w)."""
+    import numpy as np
+    rows, cols = empty.shape
+    hist = np.zeros(cols, dtype=int)
+    best = (0, 0, 0, 0, 0)
+    for r in range(rows):
+        hist = np.where(empty[r], hist + 1, 0)
+        stack = []
+        for c in range(cols + 1):
+            h = hist[c] if c < cols else 0
+            start = c
+            while stack and stack[-1][1] >= h:
+                s, sh = stack.pop()
+                area = sh * (c - s)
+                if area > best[0]:
+                    best = (area, r - sh + 1, s, sh, c - s)
+                start = s
+            stack.append((start, h))
+    return best
+
+
+def hierarchy(page, spans, scale: float, out: pathlib.Path | None) -> dict:
+    """Measures of visual hierarchy that a flat figure fails: how many line-weight tiers and type tiers carry
+    real weight, where the biggest empty rectangle is, and (with --out) a blurred 'squint' render that shows
+    where the visual mass sits. These are descriptions for the design review, not pass/fail gates."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+
+    # line-weight tiers, weighted by drawn length (dashed strokes exported as fills are not counted)
+    wl: dict = {}
+    wn: dict = {}
+    for d in page.get_drawings():
+        if d.get("color") is None or not d.get("width"):
+            continue
+        w = round(d["width"] * scale, 2)
+        if w <= 0.05:
+            continue
+        wl[w] = wl.get(w, 0.0) + sum(_seg_len(it) for it in d["items"]) * scale
+        wn[w] = wn.get(w, 0) + 1
+    stroke_tiers = _tiers(wl, 1.3, 0.04, wn)
+
+    # type tiers: size (0.5 pt bins), weight, and grey level (ink vs muted), weighted by characters
+    tw: dict = {}
+    for s in spans:
+        size = round(s["size"] * scale * 2) / 2
+        bold = "bold" in s["font"].lower() or s["font"].endswith(",B")
+        c = s["color"]
+        lum = (0.2126 * ((c >> 16) & 255) + 0.7152 * ((c >> 8) & 255) + 0.0722 * (c & 255)) / 255
+        key = (size, bold, "ink" if lum < 0.3 else "muted")
+        tw[key] = tw.get(key, 0) + len(s["text"])
+    total = sum(tw.values()) or 1
+    type_tiers = sorted(((k, round(100.0 * v / total, 1)) for k, v in tw.items() if v / total >= 0.03),
+                        key=lambda kv: (-kv[0][0], not kv[0][1]))
+
+    # whitespace: ink mask at 72 dpi (1 px = 1 pt), closed by a 6 pt radius so gaps inside a group count as
+    # occupied; the largest empty rectangle inside the content hull is reported as a share of the hull
+    pix = page.get_pixmap(dpi=72, alpha=False, colorspace=fitz.csGRAY)
+    img = Image.frombytes("L", (pix.width, pix.height), pix.samples)
+    ink = np.asarray(img) < 235
+    if ink.any():
+        ys, xs = np.nonzero(ink)
+        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+        grown = np.asarray(Image.fromarray((ink * 255).astype("uint8")).filter(ImageFilter.MaxFilter(13))) > 0
+        empty = ~grown[y0:y1, x0:x1]
+        area, r, c, h, w = _largest_empty_rect(empty)
+        hull = (y1 - y0) * (x1 - x0)
+        cov = float(grown[y0:y1, x0:x1].mean())
+        gap = {"largest_empty_pct_of_hull": round(100.0 * area / max(hull, 1), 1),
+               "largest_empty_box_pt": [int(x0 + c), int(y0 + r), int(w), int(h)],
+               "occupied_pct_of_hull": round(100.0 * cov, 1)}
+    else:
+        gap = {}
+
+    res = {"stroke_tiers_pt": stroke_tiers, "type_tiers": [
+        {"size": k[0], "bold": k[1], "tone": k[2], "share_pct": v} for k, v in type_tiers], **gap}
+    if out:
+        g = page.get_pixmap(dpi=60, alpha=False, colorspace=fitz.csGRAY)
+        im = Image.frombytes("L", (g.width, g.height), g.samples)
+        im.filter(ImageFilter.GaussianBlur(radius=max(2, round(g.width / 90)))).save(out / "squint.png")
+    return res
 
 
 def audit(pdf: pathlib.Path, venue: str | None, out: pathlib.Path | None, allow_raster: bool,
@@ -290,6 +413,21 @@ def audit(pdf: pathlib.Path, venue: str | None, out: pathlib.Path | None, allow_
 
     if out:
         out.mkdir(parents=True, exist_ok=True)
+    hier = hierarchy(page, spans, scale, out)
+    res["info"]["hierarchy"] = hier
+    n_strokes = len(hier["stroke_tiers_pt"])
+    if n_strokes <= 1 and len(segs) >= 12:
+        W("one line-weight tier carries the drawing: main path, module outlines and leaders read alike; "
+          "give the main path a heavier tier and frames/leaders a lighter one (references/principles.md 5.10)")
+    if len(hier["type_tiers"]) <= 1 and len(spans) >= 12:
+        W("one type tier (same size, weight and tone) carries the labels: headers, labels and notes read alike "
+          "(references/principles.md 5.10)")
+    if hier.get("largest_empty_pct_of_hull", 0) > 15.0:
+        x, y, w, h = hier["largest_empty_box_pt"]
+        W(f"an empty block of {hier['largest_empty_pct_of_hull']}% of the content area at x={x} y={y} w={w} h={h} pt; "
+          f"give the whitespace a job (separation, focal protection, connector lane) or recompose (principles.md 5.8)")
+
+    if out:
         page.get_pixmap(dpi=300, alpha=False).save(out / "preview.png")
         page.get_pixmap(dpi=150, alpha=False, colorspace=fitz.csGRAY).save(out / "gray.png")
         nt_doc = fitz.open(pdf)

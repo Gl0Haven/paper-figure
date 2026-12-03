@@ -1,0 +1,7914 @@
+[
+ {
+  "id": "scalar",
+  "name": "标量",
+  "domains": [
+   "math",
+   "ml",
+   "physics"
+  ],
+  "semantics": "单个数值或单个量（温度、损失、门值、阈值）；画它通常是为了标出它在流程中被产生或被使用的位置",
+  "encodings": [
+   "圆点大小或深浅 = 数值（需图例）",
+   "位置 = 它作用的环节"
+  ],
+  "geometry_constraints": [
+   "与向量格子区分：标量用点或圆，不用单格方块，避免读者以为是 1 维向量"
+  ],
+  "lod": {
+   "0": "一个点",
+   "1": "带符号名的圆点（如 λ、τ）",
+   "2": "圆点 + 数值或色标，接到它调节的对象上"
+  },
+  "permitted_abstractions": [
+   "数值示意"
+  ],
+  "variants": [
+   "门值 g",
+   "温度 τ",
+   "阈值线"
+  ],
+  "misrepresentations": [
+   "用面积表示数值却不给参照",
+   "把超参数与可学习量画成一样"
+  ],
+  "typical_layer": "structural",
+  "use_when": "流程里某个单值量的来源或作用点值得指出时",
+  "implementation": {
+   "glyphs": "glyphs.scalar(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "vector",
+  "name": "向量",
+  "domains": [
+   "ml",
+   "linear-algebra",
+   "signal"
+  ],
+  "semantics": "一个有序的数值组；方向、稀疏性或某几维的取值是要讲的内容",
+  "encodings": [
+   "格子 = 分量",
+   "深浅 = 数值（共享色标）",
+   "长条方向 = 行 / 列向量"
+  ],
+  "geometry_constraints": [
+   "格子等大",
+   "维数多时只画有代表性的几维并用省略号，不改变比例暗示"
+  ],
+  "lod": {
+   "0": "一根细条，只表示'这是一个向量'",
+   "1": "若干等大格子，突出哪几维非零",
+   "2": "格子按真实数值着色，附共享色标"
+  },
+  "permitted_abstractions": [
+   "维数省略（标出省略）",
+   "数值示意（标示意）"
+  ],
+  "variants": [
+   "行向量",
+   "列向量",
+   "one-hot",
+   "稀疏向量"
+  ],
+  "misrepresentations": [
+   "用任意颜色暗示真实数值",
+   "不同面板色标不同却并排比较"
+  ],
+  "typical_layer": "exact|structural",
+  "implementation": {
+   "figkit": "vector(fig, x, y, n, values=...)",
+   "glyphs": "glyphs.vector_col(fig, x, y, w, h)"
+  },
+  "use_when": "向量本身的取值或稀疏结构有意义时",
+  "family": "math"
+ },
+ {
+  "id": "matrix",
+  "name": "矩阵 / 权重",
+  "domains": [
+   "ml",
+   "linear-algebra"
+  ],
+  "semantics": "二维数组；形状、秩、稀疏块或被修改的位置",
+  "encodings": [
+   "格子 = 元素",
+   "长宽比 = 行列数比例",
+   "着色格 = 被激活或被修改的元素"
+  ],
+  "geometry_constraints": [
+   "长宽比与真实形状一致或标明省略",
+   "对角、块结构要对齐网格"
+  ],
+  "lod": {
+   "0": "一个带名字的矩形",
+   "1": "长宽比正确的格纹矩形",
+   "2": "格子按真实值或掩码着色"
+  },
+  "permitted_abstractions": [
+   "行列省略（标出）",
+   "只画结构不画数值"
+  ],
+  "variants": [
+   "方阵",
+   "瘦长矩阵",
+   "块对角",
+   "掩码"
+  ],
+  "misrepresentations": [
+   "方块画成正方形却代表 d×r 的瘦长矩阵",
+   "格纹只是装饰，与真实行列无关"
+  ],
+  "typical_layer": "structural",
+  "implementation": {
+   "figkit": "matrix_grid(fig, x, y, w, h, rows=, cols=, active=[...])",
+   "glyphs": "glyphs.matrix_heat(fig, x, y, w, h)"
+  },
+  "use_when": "形状或位置级修改是要讲的内容时",
+  "family": "math"
+ },
+ {
+  "id": "sparse-matrix",
+  "name": "稀疏矩阵",
+  "domains": [
+   "math",
+   "ml",
+   "graph"
+  ],
+  "semantics": "大多数元素为零的矩阵；非零元素的位置模式（对角带、块、随机、掩码）是要讲的内容",
+  "encodings": [
+   "实心格 = 非零",
+   "空白 = 零",
+   "格子位置 = 行列下标"
+  ],
+  "geometry_constraints": [
+   "行列数与真实比例一致或注明缩放",
+   "非零密度应与真实密度同量级，示意时注明"
+  ],
+  "lod": {
+   "0": "带少量点的方框",
+   "1": "非零位置的规则模式（带状 / 块 / 掩码）",
+   "2": "真实非零图（spy plot），附密度或 nnz"
+  },
+  "permitted_abstractions": [
+   "尺寸缩放（注明）",
+   "密度示意（注明）"
+  ],
+  "variants": [
+   "邻接矩阵",
+   "注意力掩码",
+   "剪枝后的权重"
+  ],
+  "misrepresentations": [
+   "随手撒点却声称是某个真实模式",
+   "稀疏度明显与正文数字不符"
+  ],
+  "typical_layer": "exact|structural",
+  "use_when": "稀疏结构本身（哪些位置非零、模式是什么）是论点时",
+  "implementation": {
+   "glyphs": "glyphs.sparse_matrix(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "block-matrix",
+  "name": "分块矩阵",
+  "domains": [
+   "math",
+   "ml",
+   "control"
+  ],
+  "semantics": "按块划分的矩阵：块对角、块三角或分组参数；块的大小和位置对应变量分组",
+  "encodings": [
+   "块 = 子矩阵",
+   "块尺寸 = 分组大小",
+   "填充深浅 = 块的类型或范数"
+  ],
+  "geometry_constraints": [
+   "块尺寸按真实分组大小成比例",
+   "块边界对齐，不留缝"
+  ],
+  "lod": {
+   "0": "方框里几条分隔线",
+   "1": "块对角或块结构着色",
+   "2": "块按真实维度成比例并标维数"
+  },
+  "permitted_abstractions": [
+   "块内细节省略"
+  ],
+  "variants": [
+   "块对角",
+   "Kronecker 结构",
+   "分组卷积权重"
+  ],
+  "misrepresentations": [
+   "块大小与分组大小不对应",
+   "块之间留缝导致读者以为是多个独立矩阵"
+  ],
+  "typical_layer": "structural",
+  "use_when": "矩阵的分组或解耦结构是方法的关键时",
+  "implementation": {
+   "glyphs": "glyphs.block_matrix(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "tensor",
+  "name": "张量",
+  "domains": [
+   "ml",
+   "math",
+   "vision"
+  ],
+  "semantics": "三阶及以上的数组（批 × 通道 × 空间、多头注意力）；各轴的含义和大小是要讲的内容",
+  "encodings": [
+   "层叠板 = 第三轴",
+   "板的宽高 = 前两轴",
+   "轴标签 = 各维含义"
+  ],
+  "geometry_constraints": [
+   "斜投影角度全图统一",
+   "层数代表第三维大小时要标数，不能任意"
+  ],
+  "lod": {
+   "0": "一叠斜板",
+   "1": "斜板 + 三个轴标签（C × H × W）",
+   "2": "各轴按真实大小成比例并标数"
+  },
+  "permitted_abstractions": [
+   "层数省略（标省略号）"
+  ],
+  "variants": [
+   "特征图堆叠",
+   "多头张量",
+   "视频立方体"
+  ],
+  "misrepresentations": [
+   "不同张量用不同透视角度",
+   "轴标签缺失，读者不知道哪一维是通道"
+  ],
+  "typical_layer": "structural",
+  "use_when": "需要说明某个量是多维数组以及各维含义时",
+  "implementation": {
+   "glyphs": "glyphs.tensor3d(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "low-rank",
+  "name": "低秩分解 B·A",
+  "domains": [
+   "ml",
+   "linear-algebra"
+  ],
+  "semantics": "一个 d×d 的更新被约束为 d×r 与 r×d 的乘积，r 远小于 d",
+  "encodings": [
+   "两个瘦长矩阵相接",
+   "窄处宽度 = 秩 r",
+   "面积比 = 参数量比"
+  ],
+  "geometry_constraints": [
+   "窄处与宽处之比体现 r/d（可夸大但不能反转）"
+  ],
+  "lod": {
+   "0": "两个相接的梯形（bowtie）",
+   "1": "真实长宽比的 B、A 两个矩形",
+   "2": "附 d、r 尺寸标注，与 W 并排显示面积差"
+  },
+  "permitted_abstractions": [
+   "夸大窄处以便可读"
+  ],
+  "variants": [
+   "加到冻结权重旁（并联）",
+   "折叠进权重（串联）"
+  ],
+  "misrepresentations": [
+   "窄处画得比宽处还宽",
+   "暗示 B·A 替换了 W 而不是加在 W 上"
+  ],
+  "typical_layer": "structural",
+  "implementation": {
+   "figkit": "lora(fig, x, cy, w, h, rank='4')",
+   "glyphs": "glyphs.factor_bars(fig, x, y, w, h)"
+  },
+  "use_when": "参数量或秩约束是要讲的内容时",
+  "family": "math"
+ },
+ {
+  "id": "convolution-kernel",
+  "name": "卷积核滑动",
+  "domains": [
+   "ml",
+   "vision",
+   "signal"
+  ],
+  "semantics": "卷积核在输入网格上滑动，每个位置输出一个值；感受野与输出位置的对应是要讲的内容",
+  "encodings": [
+   "输入网格 / 输出网格",
+   "高亮窗 = 当前感受野",
+   "箭头 = 窗口到输出格的映射"
+  ],
+  "geometry_constraints": [
+   "输出尺寸 = (n − k)/s + 1，按步长和填充算",
+   "高亮窗与输出格位置必须对应"
+  ],
+  "lod": {
+   "0": "一个窗 + 一个输出点",
+   "1": "输入格、窗、输出格与映射箭头",
+   "2": "多个位置或步长、膨胀的真实对应"
+  },
+  "permitted_abstractions": [
+   "网格尺寸缩小（保持公式成立）"
+  ],
+  "variants": [
+   "步长 2",
+   "空洞卷积",
+   "转置卷积"
+  ],
+  "misrepresentations": [
+   "输出网格尺寸与公式不符",
+   "窗与输出格位置不对应"
+  ],
+  "typical_layer": "exact|structural",
+  "use_when": "感受野、步长或卷积变体是论点时",
+  "implementation": {
+   "glyphs": "glyphs.kernel_slide(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "interval",
+  "name": "区间",
+  "domains": [
+   "math",
+   "stats"
+  ],
+  "semantics": "数轴上的一段区间（置信区间、可行域、阈值范围）；端点开闭是语义",
+  "encodings": [
+   "粗线段 = 区间",
+   "实心端点 = 闭",
+   "空心端点 = 开"
+  ],
+  "geometry_constraints": [
+   "数轴刻度与正文数值一致",
+   "开闭端点不能画错"
+  ],
+  "lod": {
+   "0": "一段粗线",
+   "1": "带开闭端点的区间",
+   "2": "带刻度和端点数值"
+  },
+  "permitted_abstractions": [
+   "刻度省略"
+  ],
+  "variants": [
+   "置信区间",
+   "可行域",
+   "量化区间"
+  ],
+  "misrepresentations": [
+   "端点开闭画错",
+   "区间画在没有刻度的轴上却暗示数值"
+  ],
+  "typical_layer": "exact",
+  "use_when": "区间范围或端点性质有意义时",
+  "implementation": {
+   "glyphs": "glyphs.number_line_interval(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "function-curve",
+  "name": "函数曲线",
+  "domains": [
+   "math",
+   "ml",
+   "physics"
+  ],
+  "semantics": "一维函数 y = f(x)（激活函数、响应、调度）；形状（单调、饱和、拐点）是要讲的内容",
+  "encodings": [
+   "x / y 轴",
+   "曲线形状"
+  ],
+  "geometry_constraints": [
+   "曲线由公式计算，不手绘",
+   "坐标范围覆盖要讲的特征（饱和区、拐点）"
+  ],
+  "lod": {
+   "0": "一条示意曲线",
+   "1": "按公式计算的曲线 + 轴",
+   "2": "带刻度、关键点标注（拐点、阈值）"
+  },
+  "permitted_abstractions": [
+   "刻度省略（标示意）"
+  ],
+  "variants": [
+   "激活函数",
+   "学习率调度",
+   "传递函数"
+  ],
+  "misrepresentations": [
+   "手绘曲线不满足声称的函数性质",
+   "坐标裁切掉了要讲的特征"
+  ],
+  "typical_layer": "exact",
+  "use_when": "函数形状本身支撑论点时",
+  "implementation": {
+   "glyphs": "glyphs.function_curve(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "vector-field",
+  "name": "向量场",
+  "domains": [
+   "physics",
+   "math",
+   "ml"
+  ],
+  "semantics": "空间中每点一个向量（梯度场、流场、得分函数）；方向与旋度、汇聚是要讲的内容",
+  "encodings": [
+   "箭头方向 = 向量方向",
+   "箭头长度或深浅 = 模长（需说明是否归一化）"
+  ],
+  "geometry_constraints": [
+   "场由公式计算",
+   "箭头网格均匀",
+   "说明长度是否归一化"
+  ],
+  "lod": {
+   "0": "几支方向示意箭头",
+   "1": "均匀网格上的归一化箭头",
+   "2": "长度编码模长 + 流线或等值线"
+  },
+  "permitted_abstractions": [
+   "长度归一化（注明）"
+  ],
+  "variants": [
+   "梯度场",
+   "得分函数",
+   "流场",
+   "相位肖像"
+  ],
+  "misrepresentations": [
+   "箭头方向手画与公式不符",
+   "长度归一化后却暗示强弱"
+  ],
+  "typical_layer": "exact",
+  "use_when": "场的方向结构（汇、源、旋）是论点时",
+  "implementation": {
+   "glyphs": "glyphs.vector_field(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "surface",
+  "name": "三维曲面",
+  "domains": [
+   "math",
+   "ml",
+   "physics"
+  ],
+  "semantics": "二元函数 z = f(x, y) 的曲面（损失面、势能面）；峰谷与鞍点是要讲的内容",
+  "encodings": [
+   "网格线 = 曲面",
+   "高度 = 函数值"
+  ],
+  "geometry_constraints": [
+   "由公式计算",
+   "投影角度固定",
+   "需要读数时改用等高线"
+  ],
+  "lod": {
+   "0": "一个凸起的网格",
+   "1": "按公式计算的线框曲面",
+   "2": "线框 + 底面等高线 + 关键点"
+  },
+  "permitted_abstractions": [
+   "视角选择",
+   "网格稀疏化"
+  ],
+  "variants": [
+   "损失面",
+   "势能面",
+   "似然面"
+  ],
+  "misrepresentations": [
+   "用三维曲面让读者读数值",
+   "透视掩盖了要讲的鞍点"
+  ],
+  "typical_layer": "exact|illustrative",
+  "use_when": "要让读者整体感受起伏形状、而不需要精确读数时",
+  "implementation": {
+   "glyphs": "glyphs.surface3d(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "hyperplane",
+  "name": "超平面 / 判决边界",
+  "domains": [
+   "ml",
+   "math",
+   "stats"
+  ],
+  "semantics": "把空间分为两半的线性边界 w·x + b = 0；法向量与两侧样本是要讲的内容",
+  "encodings": [
+   "直线 = 边界",
+   "箭头 = 法向量 w",
+   "底色 = 正半空间",
+   "点色 = 类别"
+  ],
+  "geometry_constraints": [
+   "法向量与边界垂直",
+   "底色与法向量指向一致",
+   "样本类别与所在半空间一致（除非在讲误分类）"
+  ],
+  "lod": {
+   "0": "一条线分两类点",
+   "1": "边界 + 法向量 + 半空间底色",
+   "2": "加间隔带、支持向量或误分类点标注"
+  },
+  "permitted_abstractions": [
+   "二维示意高维（注明）"
+  ],
+  "variants": [
+   "SVM 间隔",
+   "线性探针",
+   "量化判决"
+  ],
+  "misrepresentations": [
+   "法向量不垂直于边界",
+   "底色画在错误一侧"
+  ],
+  "typical_layer": "structural",
+  "use_when": "线性分类、判决或探针的几何意义是论点时",
+  "implementation": {
+   "glyphs": "glyphs.hyperplane(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "norm-balls",
+  "name": "范数球",
+  "domains": [
+   "math",
+   "ml",
+   "optimization"
+  ],
+  "semantics": "‖x‖_p ≤ 1 的单位球（L1 菱形、L2 圆、L∞ 方形）；形状差异解释稀疏性或鲁棒性",
+  "encodings": [
+   "轮廓形状 = 范数类型",
+   "颜色 = 不同 p"
+  ],
+  "geometry_constraints": [
+   "各范数球共享同一坐标与单位长度",
+   "顶点落在坐标轴上"
+  ],
+  "lod": {
+   "0": "一个圆",
+   "1": "L1 / L2 / L∞ 三个轮廓叠放",
+   "2": "加约束优化的等值线切点"
+  },
+  "permitted_abstractions": [
+   "二维示意"
+  ],
+  "variants": [
+   "L1 / L2 / L∞",
+   "Lp 一族",
+   "对抗扰动集合"
+  ],
+  "misrepresentations": [
+   "不同范数球尺度不一致",
+   "菱形顶点没落在轴上"
+  ],
+  "typical_layer": "exact",
+  "use_when": "解释正则化稀疏性或扰动集合形状时",
+  "implementation": {
+   "glyphs": "glyphs.norm_balls(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "simplex",
+  "name": "概率单纯形",
+  "domains": [
+   "stats",
+   "ml",
+   "math"
+  ],
+  "semantics": "K 个非负且和为 1 的分量构成的单纯形；分布在单纯形中的位置是要讲的内容",
+  "encodings": [
+   "三角形顶点 = 纯类别",
+   "点位置 = 重心坐标"
+  ],
+  "geometry_constraints": [
+   "点位置按重心坐标计算",
+   "三角形为正三角形"
+  ],
+  "lod": {
+   "0": "一个三角形",
+   "1": "三角形 + 分布点",
+   "2": "加顶点标签、轨迹或 Dirichlet 等值线"
+  },
+  "permitted_abstractions": [
+   "只画三类"
+  ],
+  "variants": [
+   "Dirichlet 密度",
+   "混合权重",
+   "软标签轨迹"
+  ],
+  "misrepresentations": [
+   "点位置与声称的概率不符",
+   "用非正三角形扭曲距离"
+  ],
+  "typical_layer": "exact",
+  "use_when": "三类概率或混合比例的变化是论点时",
+  "implementation": {
+   "glyphs": "glyphs.simplex(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "subspace-projection",
+  "name": "子空间 / 投影",
+  "domains": [
+   "linear-algebra",
+   "ml",
+   "signal"
+  ],
+  "semantics": "一个向量在子空间上的投影；更新被限制在某个方向",
+  "encodings": [
+   "平面 / 带 = 子空间",
+   "箭头 = 向量",
+   "垂线 = 残差"
+  ],
+  "geometry_constraints": [
+   "投影由公式计算",
+   "二维示意标明"
+  ],
+  "lod": {
+   "0": "一个平面和箭头",
+   "1": "计算出的投影与残差",
+   "2": "多个向量与夹角"
+  },
+  "permitted_abstractions": [
+   "高维投影到二维示意"
+  ],
+  "variants": [
+   "正交投影",
+   "低秩约束"
+  ],
+  "misrepresentations": [
+   "投影方向手画"
+  ],
+  "typical_layer": "exact|illustrative",
+  "implementation": {
+   "raw_svg": "由 numpy 计算坐标",
+   "glyphs": "glyphs.projection(fig, x, y, w, h)"
+  },
+  "use_when": "约束、投影、正交性是要讲的内容时",
+  "family": "math"
+ },
+ {
+  "id": "angle",
+  "name": "夹角",
+  "domains": [
+   "math",
+   "ml",
+   "physics"
+  ],
+  "semantics": "两向量之间的角度（余弦相似度、入射角）；角的大小是要讲的内容",
+  "encodings": [
+   "两条射线",
+   "弧 = 角",
+   "数值标注"
+  ],
+  "geometry_constraints": [
+   "弧的张角按真实角度画"
+  ],
+  "lod": {
+   "0": "两条射线 + 弧",
+   "1": "加 θ 标注",
+   "2": "加数值或 cos θ"
+  },
+  "permitted_abstractions": [
+   "二维示意高维"
+  ],
+  "variants": [
+   "余弦相似度",
+   "入射角",
+   "梯度冲突"
+  ],
+  "misrepresentations": [
+   "标 30° 却画成 60°"
+  ],
+  "typical_layer": "exact|structural",
+  "use_when": "方向一致性或冲突是论点时",
+  "implementation": {
+   "glyphs": "glyphs.angle_between(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "set-partition",
+  "name": "集合 / 划分",
+  "domains": [
+   "statistics",
+   "evaluation"
+  ],
+  "semantics": "互斥或重叠的子集；数据划分",
+  "encodings": [
+   "区域 = 集合",
+   "不相交 = 互斥",
+   "面积 = 规模（若按比例）"
+  ],
+  "geometry_constraints": [
+   "按比例时面积真实，否则标明不按比例"
+  ],
+  "lod": {
+   "0": "几个区域",
+   "1": "标出互斥关系",
+   "2": "面积按真实规模"
+  },
+  "permitted_abstractions": [
+   "不按比例（标明）"
+  ],
+  "variants": [
+   "划分条",
+   "嵌套"
+  ],
+  "misrepresentations": [
+   "画出不存在的重叠",
+   "面积暗示规模却不按比例"
+  ],
+  "typical_layer": "structural|exact",
+  "implementation": {
+   "raw_svg": "条形划分或区域",
+   "glyphs": "glyphs.set_regions(fig, x, y, w, h)"
+  },
+  "use_when": "数据划分、集合关系是要讲的内容时",
+  "family": "math"
+ },
+ {
+  "id": "manifold",
+  "name": "流形与采样",
+  "domains": [
+   "ml",
+   "math"
+  ],
+  "semantics": "嵌在高维空间里的低维结构，样本落在其上；内在维度与弯曲是要讲的内容",
+  "encodings": [
+   "曲线 / 曲面 = 流形",
+   "点 = 样本",
+   "箭头 = 切向或测地线"
+  ],
+  "geometry_constraints": [
+   "样本点落在曲线上",
+   "说明是示意"
+  ],
+  "lod": {
+   "0": "一条弯曲线",
+   "1": "曲线 + 采样点",
+   "2": "加切空间、测地距离与欧氏距离对比"
+  },
+  "permitted_abstractions": [
+   "二维示意高维（注明）"
+  ],
+  "variants": [
+   "数据流形",
+   "潜空间插值",
+   "测地线"
+  ],
+  "misrepresentations": [
+   "把示意流形当作真实数据几何"
+  ],
+  "typical_layer": "illustrative",
+  "use_when": "讲低维结构假设、插值或测地距离时",
+  "implementation": {
+   "glyphs": "glyphs.manifold(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "linear-map",
+  "name": "线性变换",
+  "domains": [
+   "math",
+   "ml"
+  ],
+  "semantics": "2×2 矩阵把单位网格变成平行四边形网格；特征向量方向不变",
+  "encodings": [
+   "浅灰 = 原网格",
+   "彩色 = 变换后网格",
+   "箭头 = 基向量像与特征向量"
+  ],
+  "geometry_constraints": [
+   "网格像由矩阵计算",
+   "特征向量仅在实特征值时画"
+  ],
+  "lod": {
+   "0": "一个平行四边形",
+   "1": "变换前后网格",
+   "2": "加特征向量与行列式（面积）"
+  },
+  "permitted_abstractions": [
+   "二维示意高维"
+  ],
+  "variants": [
+   "旋转",
+   "剪切",
+   "投影"
+  ],
+  "misrepresentations": [
+   "特征向量不在不变方向上"
+  ],
+  "typical_layer": "exact",
+  "use_when": "解释矩阵作用、条件数或白化时",
+  "implementation": {
+   "glyphs": "glyphs.linear_map(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "roots-of-unity",
+  "name": "单位根",
+  "domains": [
+   "math",
+   "signal"
+  ],
+  "semantics": "复平面单位圆上 n 等分点，DFT 基的频率",
+  "encodings": [
+   "圆 =",
+   "z",
+   "=1",
+   "点 = e^{2πik/n}"
+  ],
+  "geometry_constraints": [
+   "点等角分布"
+  ],
+  "lod": {
+   "0": "圆 + 点",
+   "1": "带正多边形",
+   "2": "标 k 与旋转方向"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "n 不同",
+   "与 DFT 矩阵对照"
+  ],
+  "misrepresentations": [
+   "点不等分"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲 DFT、旋转对称或周期性时",
+  "implementation": {
+   "glyphs": "glyphs.roots_of_unity(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "gaussian-2d",
+  "name": "二维高斯",
+  "domains": [
+   "stats",
+   "ml"
+  ],
+  "semantics": "二元正态密度的 1/2/3σ 等密度椭圆；相关系数决定倾斜",
+  "encodings": [
+   "椭圆 = 等密度线",
+   "主轴 = 特征向量"
+  ],
+  "geometry_constraints": [
+   "椭圆由协方差特征分解计算"
+  ],
+  "lod": {
+   "0": "一个椭圆",
+   "1": "三条等密度线",
+   "2": "加样本点与主轴"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "各向同性",
+   "强相关",
+   "混合高斯"
+  ],
+  "misrepresentations": [
+   "椭圆倾斜方向与相关符号相反"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲相关、协方差或马氏距离时",
+  "implementation": {
+   "glyphs": "glyphs.gaussian_2d(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "voronoi",
+  "name": "Voronoi 划分",
+  "domains": [
+   "math",
+   "ml",
+   "geo"
+  ],
+  "semantics": "每个点占有离它最近的区域；最近邻规则的几何",
+  "encodings": [
+   "多边形 = 单元",
+   "点 = 站点"
+  ],
+  "geometry_constraints": [
+   "单元由半平面交精确计算"
+  ],
+  "lod": {
+   "0": "几块多边形",
+   "1": "计算的单元",
+   "2": "加 Delaunay 对偶边"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "加权 Voronoi",
+   "量化区域"
+  ],
+  "misrepresentations": [
+   "单元边不在中垂线上"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲最近邻、量化或空间划分时",
+  "implementation": {
+   "glyphs": "glyphs.voronoi(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "triangle-mesh",
+  "name": "三角网格",
+  "domains": [
+   "math",
+   "graphics",
+   "physics"
+  ],
+  "semantics": "有限元或渲染用的三角剖分",
+  "encodings": [
+   "三角形 = 单元",
+   "深浅 = 场值"
+  ],
+  "geometry_constraints": [
+   "网格有效（无交叠、无翻转）"
+  ],
+  "lod": {
+   "0": "一片三角",
+   "1": "带场值着色",
+   "2": "局部加密"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "自适应加密",
+   "四边形网格"
+  ],
+  "misrepresentations": [
+   "三角形重叠或翻转"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲离散化、仿真或几何处理时",
+  "implementation": {
+   "glyphs": "glyphs.triangle_mesh(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "convex-hull",
+  "name": "凸包",
+  "domains": [
+   "math",
+   "optimization"
+  ],
+  "semantics": "点集的最小凸多边形",
+  "encodings": [
+   "多边形 = 凸包",
+   "点 = 数据"
+  ],
+  "geometry_constraints": [
+   "由算法计算（单调链）"
+  ],
+  "lod": {
+   "0": "多边形",
+   "1": "带内部点",
+   "2": "标极点"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "凸组合",
+   "多面体"
+  ],
+  "misrepresentations": [
+   "凸包有凹陷"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲凸性、可行域或极点时",
+  "implementation": {
+   "glyphs": "glyphs.convex_hull(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "lp-feasible-region",
+  "name": "线性规划可行域",
+  "domains": [
+   "optimization"
+  ],
+  "semantics": "约束半平面的交、目标函数等值线与最优顶点",
+  "encodings": [
+   "多边形 = 可行域",
+   "虚线 = 等值线",
+   "箭头 = 目标方向",
+   "点 = 最优解"
+  ],
+  "geometry_constraints": [
+   "可行域与最优点由约束计算"
+  ],
+  "lod": {
+   "0": "多边形",
+   "1": "带等值线",
+   "2": "标约束与最优值"
+  },
+  "permitted_abstractions": [
+   "二维示意"
+  ],
+  "variants": [
+   "整数规划（格点）",
+   "对偶"
+  ],
+  "misrepresentations": [
+   "最优点不在顶点上"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲约束优化或单纯形法时",
+  "implementation": {
+   "glyphs": "glyphs.lp_region(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "fourier-series",
+  "name": "傅里叶级数逼近",
+  "domains": [
+   "math",
+   "signal"
+  ],
+  "semantics": "方波的部分和随项数增加逼近，跳变处有 Gibbs 过冲",
+  "encodings": [
+   "灰 = 目标函数",
+   "深浅 = 项数"
+  ],
+  "geometry_constraints": [
+   "部分和由公式计算"
+  ],
+  "lod": {
+   "0": "一条近似",
+   "1": "多阶部分和",
+   "2": "标项数与过冲约 9%"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "三角波",
+   "锯齿波"
+  ],
+  "misrepresentations": [
+   "过冲随项数消失（错误）"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲频域表示、截断或 Gibbs 现象时",
+  "implementation": {
+   "glyphs": "glyphs.fourier_series(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "probability-tree",
+  "name": "概率树",
+  "domains": [
+   "stats"
+  ],
+  "semantics": "两阶段条件概率；叶的联合概率",
+  "encodings": [
+   "分支粗细 ∝ 概率",
+   "叶端条 = 联合概率"
+  ],
+  "geometry_constraints": [
+   "同一节点出发的分支概率和为 1"
+  ],
+  "lod": {
+   "0": "一棵树",
+   "1": "带粗细",
+   "2": "标 P 与联合概率"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "贝叶斯更新",
+   "决策树（带收益）"
+  ],
+  "misrepresentations": [
+   "分支概率和不为 1"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲条件概率或贝叶斯推理时",
+  "implementation": {
+   "glyphs": "glyphs.probability_tree(fig, x, y, w, h)"
+  },
+  "family": "math"
+ },
+ {
+  "id": "field-heatmap",
+  "name": "二维场 / 热力矩阵",
+  "domains": [
+   "physics",
+   "statistics",
+   "ml"
+  ],
+  "semantics": "定义在网格上的标量；计数矩阵；时频图",
+  "encodings": [
+   "颜色 = 数值（共享色标）",
+   "描边 = 特殊格（如对角）"
+  ],
+  "geometry_constraints": [
+   "色标单调",
+   "比较的面板共用色标"
+  ],
+  "lod": {
+   "0": "示意色块",
+   "1": "真实数值着色",
+   "2": "附计数与色标"
+  },
+  "permitted_abstractions": [
+   "分箱"
+  ],
+  "variants": [
+   "混淆矩阵",
+   "注意力图",
+   "时频图"
+  ],
+  "misrepresentations": [
+   "每个面板各自归一后并排比较",
+   "用彩虹色标"
+  ],
+  "typical_layer": "exact",
+  "implementation": {
+   "raw_svg": "逐格着色（见 round4 key refresh）",
+   "plot": "nature-figure"
+  },
+  "use_when": "二维数值结构是要讲的内容时",
+  "family": "math"
+ },
+ {
+  "id": "state-trajectory",
+  "name": "状态轨迹 / 分叉",
+  "domains": [
+   "ml",
+   "control",
+   "biology"
+  ],
+  "semantics": "一个系统状态随步骤演化；两种条件下的分叉与传播",
+  "encodings": [
+   "带 / 线 = 状态流",
+   "分叉 = 条件开始不同的步骤",
+   "局部拼接 = 干预"
+  ],
+  "geometry_constraints": [
+   "同一步骤上下对齐",
+   "值来自真实轨迹"
+  ],
+  "lod": {
+   "0": "两条线",
+   "1": "带上标出每步的值",
+   "2": "错误的传播与局部修正"
+  },
+  "permitted_abstractions": [
+   "带的弯曲形状为示意"
+  ],
+  "variants": [
+   "并行轨迹",
+   "分叉"
+  ],
+  "misrepresentations": [
+   "编造中间状态",
+   "把未干预步骤画成被干预"
+  ],
+  "typical_layer": "exact|structural",
+  "implementation": {
+   "raw_svg": "见 examples/cases 与 round5 SVG-B"
+  },
+  "use_when": "错误传播或干预的局部性是要讲的内容时",
+  "family": "math"
+ },
+ {
+  "id": "histogram",
+  "name": "直方图",
+  "domains": [
+   "stats",
+   "ml"
+  ],
+  "semantics": "样本在区间上的计数或频率；分布形状、偏态、多峰是要讲的内容",
+  "encodings": [
+   "柱宽 = 区间",
+   "柱高 = 计数或密度"
+  ],
+  "geometry_constraints": [
+   "柱宽相等或使用密度归一化",
+   "纵轴从零开始",
+   "区间数写在图注或方法里"
+  ],
+  "lod": {
+   "0": "几根高低不同的柱",
+   "1": "真实样本直方图",
+   "2": "加核密度、均值线与样本数 n"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "频率直方图",
+   "密度直方图",
+   "分组叠加"
+  ],
+  "misrepresentations": [
+   "纵轴不从零开始夸大差异",
+   "区间数选择掩盖了多峰"
+  ],
+  "typical_layer": "exact",
+  "use_when": "分布形状本身是证据时",
+  "implementation": {
+   "glyphs": "glyphs.histogram(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "cdf",
+  "name": "累积分布",
+  "domains": [
+   "stats",
+   "ml",
+   "systems"
+  ],
+  "semantics": "F(x) = P(X ≤ x)；分位数、尾部、两组分布的整体占优关系",
+  "encodings": [
+   "阶梯或平滑曲线",
+   "纵轴 0–1"
+  ],
+  "geometry_constraints": [
+   "单调不减",
+   "纵轴范围 0–1",
+   "多组同轴"
+  ],
+  "lod": {
+   "0": "一条 S 形曲线",
+   "1": "经验 CDF",
+   "2": "多组 CDF + 关键分位数标注"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "经验 CDF",
+   "互补 CDF（尾部）",
+   "延迟分布"
+  ],
+  "misrepresentations": [
+   "非单调",
+   "纵轴不是 0–1"
+  ],
+  "typical_layer": "exact",
+  "use_when": "要比较分位数或尾部、样本量大到直方图难看时",
+  "implementation": {
+   "glyphs": "glyphs.cdf_curve(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "box-plot",
+  "name": "箱线图",
+  "domains": [
+   "stats",
+   "ml",
+   "bio"
+  ],
+  "semantics": "按组的中位数、四分位距和须；组间分布位置比较",
+  "encodings": [
+   "箱 = 四分位距",
+   "中线 = 中位数",
+   "须 = 定义要写明"
+  ],
+  "geometry_constraints": [
+   "须的定义写在图注（1.5 IQR 或极值）",
+   "样本量小于约 10 时同时画原始点"
+  ],
+  "lod": {
+   "0": "几个箱",
+   "1": "标准箱线图",
+   "2": "箱 + 原始点（抖动）+ 显著性标注"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "带原始点",
+   "缺口箱线图",
+   "水平箱线图"
+  ],
+  "misrepresentations": [
+   "小样本只画箱，掩盖分布",
+   "须的定义不写"
+  ],
+  "typical_layer": "exact",
+  "use_when": "多组分布位置比较、样本量适中时",
+  "implementation": {
+   "glyphs": "glyphs.box_plot(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "violin",
+  "name": "小提琴图",
+  "domains": [
+   "stats",
+   "bio",
+   "ml"
+  ],
+  "semantics": "按组的核密度形状；多峰和偏态比箱线图更可见",
+  "encodings": [
+   "宽度 = 密度",
+   "对称轴 = 组"
+  ],
+  "geometry_constraints": [
+   "带宽一致",
+   "样本少时不要用",
+   "建议内嵌箱或中位点"
+  ],
+  "lod": {
+   "0": "纺锤形轮廓",
+   "1": "核密度轮廓",
+   "2": "轮廓 + 内嵌箱 + 原始点"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "半小提琴",
+   "分裂小提琴（两组对比）"
+  ],
+  "misrepresentations": [
+   "小样本画平滑密度制造假形状",
+   "各组带宽不同"
+  ],
+  "typical_layer": "exact",
+  "use_when": "组内分布形状（多峰）是论点时",
+  "implementation": {
+   "glyphs": "glyphs.violin(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "error-bars",
+  "name": "误差棒",
+  "domains": [
+   "stats",
+   "ml",
+   "physics"
+  ],
+  "semantics": "点估计及其不确定性；必须写明是标准差、标准误还是置信区间",
+  "encodings": [
+   "点 = 估计值",
+   "棒长 = 不确定性"
+  ],
+  "geometry_constraints": [
+   "图注说明棒的含义与 n",
+   "棒帽宽度统一"
+  ],
+  "lod": {
+   "0": "点 + 竖线",
+   "1": "点 + 误差棒",
+   "2": "加 n、显著性与原始数据"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "SD",
+   "SEM",
+   "95% CI",
+   "非对称区间"
+  ],
+  "misrepresentations": [
+   "不说明误差棒含义",
+   "用 SEM 让差异看起来更显著却不说明"
+  ],
+  "typical_layer": "exact",
+  "use_when": "比较带不确定性的估计值时",
+  "implementation": {
+   "glyphs": "glyphs.error_bars(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "confidence-band",
+  "name": "置信带",
+  "domains": [
+   "stats",
+   "ml"
+  ],
+  "semantics": "曲线及其逐点不确定性（训练曲线多种子、回归置信带）",
+  "encodings": [
+   "中线 = 均值或估计",
+   "带宽 = 区间"
+  ],
+  "geometry_constraints": [
+   "带的定义与种子数写在图注",
+   "带色比线浅"
+  ],
+  "lod": {
+   "0": "一条线 + 浅色带",
+   "1": "均值 ± 区间",
+   "2": "多条带不重叠或用透明度区分"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "多种子范围",
+   "预测区间",
+   "分位带"
+  ],
+  "misrepresentations": [
+   "多条带重叠成一片无法区分",
+   "带宽定义不写"
+  ],
+  "typical_layer": "exact",
+  "use_when": "连续曲线的稳定性或不确定性是论点时",
+  "implementation": {
+   "glyphs": "glyphs.confidence_band(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "scatter-clusters",
+  "name": "散点与聚类",
+  "domains": [
+   "stats",
+   "ml"
+  ],
+  "semantics": "二维点云及其分组；类间分离、类内紧致或异常点",
+  "encodings": [
+   "位置 = 两个变量或嵌入坐标",
+   "颜色或形状 = 类别"
+  ],
+  "geometry_constraints": [
+   "降维图（t-SNE / UMAP）不解读轴和距离尺度",
+   "颜色同时用形状区分（色盲）"
+  ],
+  "lod": {
+   "0": "几团点",
+   "1": "按类别着色的点云",
+   "2": "加类中心、边界或异常点标注"
+  },
+  "permitted_abstractions": [
+   "点数抽样（注明）"
+  ],
+  "variants": [
+   "嵌入可视化",
+   "回归散点",
+   "聚类结果"
+  ],
+  "misrepresentations": [
+   "把 t-SNE 簇间距离当作真实距离",
+   "只用颜色区分类别"
+  ],
+  "typical_layer": "exact",
+  "use_when": "类别分离或两变量关系是论点时",
+  "implementation": {
+   "glyphs": "glyphs.scatter_clusters(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "line-series",
+  "name": "多折线",
+  "domains": [
+   "stats",
+   "ml",
+   "systems"
+  ],
+  "semantics": "随有序变量（步数、规模、时间）变化的多条序列；趋势与交叉",
+  "encodings": [
+   "x = 有序变量",
+   "y = 指标",
+   "线色 / 标记 = 方法"
+  ],
+  "geometry_constraints": [
+   "线条不超过约 5 条",
+   "直接在线末端标名而非远处图例",
+   "对数坐标要标注"
+  ],
+  "lod": {
+   "0": "两条走势",
+   "1": "带标记的多折线",
+   "2": "加误差带、直接标注与关键交点"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "缩放曲线",
+   "训练曲线",
+   "消融随参数变化"
+  ],
+  "misrepresentations": [
+   "太多线条",
+   "图例远离曲线",
+   "纵轴截断不说明"
+  ],
+  "typical_layer": "exact",
+  "use_when": "趋势、缩放规律或交叉点是论点时",
+  "implementation": {
+   "glyphs": "glyphs.line_series(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "grouped-bars",
+  "name": "分组柱状图",
+  "domains": [
+   "stats",
+   "ml"
+  ],
+  "semantics": "多个类别下多种方法的数值比较",
+  "encodings": [
+   "柱高 = 值",
+   "组 = 类别",
+   "颜色 = 方法"
+  ],
+  "geometry_constraints": [
+   "纵轴从零开始",
+   "本文方法颜色突出，基线去饱和",
+   "每组柱数不超过约 4"
+  ],
+  "lod": {
+   "0": "几组柱",
+   "1": "分组柱 + 图例",
+   "2": "加误差棒、数值标注或相对提升"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "水平分组柱",
+   "相对基线的差值柱"
+  ],
+  "misrepresentations": [
+   "纵轴不从零",
+   "颜色每组不同"
+  ],
+  "typical_layer": "exact",
+  "use_when": "少量类别下的方法对比时；数值多时改用表",
+  "implementation": {
+   "glyphs": "glyphs.grouped_bars(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "stacked-bars",
+  "name": "堆叠柱",
+  "domains": [
+   "stats",
+   "systems",
+   "bio"
+  ],
+  "semantics": "整体按成分分解（时间、内存、构成比例）",
+  "encodings": [
+   "总高 = 总量",
+   "分段 = 成分"
+  ],
+  "geometry_constraints": [
+   "成分顺序全图一致",
+   "只有底部成分可直接比较，其他成分比较要另画"
+  ],
+  "lod": {
+   "0": "分段柱",
+   "1": "按成分着色的堆叠柱",
+   "2": "加百分比或总量标注"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "百分比堆叠",
+   "水平堆叠",
+   "延迟分解"
+  ],
+  "misrepresentations": [
+   "要比较中间成分却用堆叠",
+   "成分顺序不一致"
+  ],
+  "typical_layer": "exact",
+  "use_when": "总量构成（如延迟分解）是论点时",
+  "implementation": {
+   "glyphs": "glyphs.stacked_bars(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "confusion-matrix",
+  "name": "混淆矩阵",
+  "domains": [
+   "ml",
+   "stats"
+  ],
+  "semantics": "真实类别 × 预测类别的计数或比例；对角线强度与特定混淆",
+  "encodings": [
+   "行 = 真实",
+   "列 = 预测",
+   "深浅 = 比例"
+  ],
+  "geometry_constraints": [
+   "说明按行还是全局归一化",
+   "类别顺序有意义时保持"
+  ],
+  "lod": {
+   "0": "对角深的方阵",
+   "1": "按行归一化着色",
+   "2": "加数值、突出关键混淆格"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "归一化",
+   "计数",
+   "差值矩阵"
+  ],
+  "misrepresentations": [
+   "不说明归一化方式",
+   "行列含义不标"
+  ],
+  "typical_layer": "exact",
+  "use_when": "分类错误的结构是论点时",
+  "implementation": {
+   "glyphs": "glyphs.confusion_matrix(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "radar",
+  "name": "雷达图",
+  "domains": [
+   "ml",
+   "stats"
+  ],
+  "semantics": "多指标的轮廓比较；只适合少量对象、指标量纲已归一",
+  "encodings": [
+   "轴 = 指标",
+   "半径 = 归一化得分",
+   "多边形 = 对象"
+  ],
+  "geometry_constraints": [
+   "指标归一化方式写明",
+   "对象不超过约 3 个"
+  ],
+  "lod": {
+   "0": "多边形",
+   "1": "两三个对象轮廓",
+   "2": "加轴刻度与数值"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "多基准能力对比"
+  ],
+  "misrepresentations": [
+   "面积被读成总分（轴顺序会改变面积）",
+   "量纲不统一"
+  ],
+  "typical_layer": "exact",
+  "use_when": "强调各方法在多维度上'形状不同'时；精确比较改用表",
+  "implementation": {
+   "glyphs": "glyphs.radar(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "parallel-coordinates",
+  "name": "平行坐标",
+  "domains": [
+   "stats",
+   "ml",
+   "systems"
+  ],
+  "semantics": "多维样本按多个平行轴展开；超参数与指标的关联",
+  "encodings": [
+   "竖轴 = 变量",
+   "折线 = 样本",
+   "颜色 = 结果"
+  ],
+  "geometry_constraints": [
+   "轴顺序有意义地排",
+   "高亮少数，其余去饱和"
+  ],
+  "lod": {
+   "0": "几根轴上的折线",
+   "1": "高亮少数折线",
+   "2": "轴刻度 + 按结果着色"
+  },
+  "permitted_abstractions": [
+   "样本抽样"
+  ],
+  "variants": [
+   "超参数扫描",
+   "多目标优化"
+  ],
+  "misrepresentations": [
+   "所有线同色无法读出模式"
+  ],
+  "typical_layer": "exact",
+  "use_when": "多变量之间的配置模式是论点时",
+  "implementation": {
+   "glyphs": "glyphs.parallel_coords(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "flow-sankey",
+  "name": "流量图（桑基）",
+  "domains": [
+   "stats",
+   "systems",
+   "bio"
+  ],
+  "semantics": "量从来源流向去向；宽度守恒",
+  "encodings": [
+   "节点 = 类别",
+   "带宽 = 流量"
+  ],
+  "geometry_constraints": [
+   "流入流出守恒",
+   "带宽与数值成比例"
+  ],
+  "lod": {
+   "0": "两列节点与带",
+   "1": "按数值的带宽",
+   "2": "加数值标注、突出关键流"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "两级",
+   "多级"
+  ],
+  "misrepresentations": [
+   "带宽不守恒",
+   "带宽与数值不成比例"
+  ],
+  "typical_layer": "exact",
+  "use_when": "去向或构成转移（如路由、数据过滤）是论点时",
+  "implementation": {
+   "glyphs": "glyphs.flow_sankey(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "timeline",
+  "name": "时间线",
+  "domains": [
+   "systems",
+   "bio",
+   "stats"
+  ],
+  "semantics": "事件和区间在时间轴上的位置与重叠；调度、实验流程",
+  "encodings": [
+   "横轴 = 时间",
+   "刻度 = 事件",
+   "条 = 区间"
+  ],
+  "geometry_constraints": [
+   "时间比例真实或注明非线性",
+   "并行事务分行"
+  ],
+  "lod": {
+   "0": "一条轴与几段条",
+   "1": "事件 + 区间",
+   "2": "加时间刻度、依赖与关键路径"
+  },
+  "permitted_abstractions": [
+   "时间轴压缩（注明）"
+  ],
+  "variants": [
+   "甘特图",
+   "实验时程",
+   "流水线调度"
+  ],
+  "misrepresentations": [
+   "时间比例失真不注明"
+  ],
+  "typical_layer": "exact|structural",
+  "use_when": "时序重叠或调度关系是论点时",
+  "implementation": {
+   "glyphs": "glyphs.timeline(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "roc",
+  "name": "ROC 曲线",
+  "domains": [
+   "ml",
+   "stats"
+  ],
+  "semantics": "不同阈值下 TPR 对 FPR；AUC 概括区分度",
+  "encodings": [
+   "曲线 = 模型",
+   "对角线 = 随机"
+  ],
+  "geometry_constraints": [
+   "由分数分布计算",
+   "坐标 0–1、方形"
+  ],
+  "lod": {
+   "0": "一条曲线",
+   "1": "多模型对比",
+   "2": "标 AUC 与工作点"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "部分 AUC",
+   "带置信带"
+  ],
+  "misrepresentations": [
+   "纵横比不为 1",
+   "类别极不平衡时只给 ROC"
+  ],
+  "typical_layer": "exact",
+  "use_when": "比较排序质量且类别较平衡时",
+  "implementation": {
+   "glyphs": "glyphs.roc_curve(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "pr-curve",
+  "name": "PR 曲线",
+  "domains": [
+   "ml",
+   "stats"
+  ],
+  "semantics": "精确率对召回率；基线 = 正类比例",
+  "encodings": [
+   "曲线",
+   "虚线 = 先验基线"
+  ],
+  "geometry_constraints": [
+   "由分数分布计算",
+   "基线标明"
+  ],
+  "lod": {
+   "0": "一条曲线",
+   "1": "多模型",
+   "2": "标 AP 与工作点"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "插值 PR",
+   "多类平均"
+  ],
+  "misrepresentations": [
+   "漏掉先验基线"
+  ],
+  "typical_layer": "exact",
+  "use_when": "类别不平衡、关注正类时",
+  "implementation": {
+   "glyphs": "glyphs.pr_curve(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "qq-plot",
+  "name": "Q-Q 图",
+  "domains": [
+   "stats"
+  ],
+  "semantics": "样本分位数对理论分位数；偏离对角线说明分布差异",
+  "encodings": [
+   "点 = 分位数对",
+   "虚线 = y=x"
+  ],
+  "geometry_constraints": [
+   "理论分布写明"
+  ],
+  "lod": {
+   "0": "一列点",
+   "1": "带参考线",
+   "2": "标尾部偏离"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "P-P 图",
+   "两样本 Q-Q"
+  ],
+  "misrepresentations": [
+   "参考分布不写"
+  ],
+  "typical_layer": "exact",
+  "use_when": "检查正态性或分布假设时",
+  "implementation": {
+   "glyphs": "glyphs.qq_plot(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "density",
+  "name": "连续分布",
+  "domains": [
+   "statistics",
+   "physics"
+  ],
+  "semantics": "连续变量的密度；位置、宽度或形状的变化",
+  "encodings": [
+   "曲线 = 密度",
+   "填充面积 = 概率质量",
+   "同轴两条 = 前后对比"
+  ],
+  "geometry_constraints": [
+   "面积归一或标明未归一",
+   "同轴比较共用尺度"
+  ],
+  "lod": {
+   "0": "一个钟形",
+   "1": "真实参数的曲线",
+   "2": "叠加真实样本直方图"
+  },
+  "permitted_abstractions": [
+   "参数示意（标示意）"
+  ],
+  "variants": [
+   "单峰",
+   "多峰",
+   "偏移",
+   "收窄"
+  ],
+  "misrepresentations": [
+   "离散量画成连续曲线",
+   "两条曲线面积不一致却比较高度"
+  ],
+  "typical_layer": "exact|illustrative",
+  "implementation": {
+   "figkit": "distribution(fig, x, y, w, h, mu=, sigma=)",
+   "glyphs": "glyphs.density_kde(fig, x, y, w, h)"
+  },
+  "use_when": "连续量的分布变化是要讲的内容时",
+  "family": "stats"
+ },
+ {
+  "id": "regression",
+  "name": "回归拟合",
+  "domains": [
+   "stats"
+  ],
+  "semantics": "最小二乘直线与残差",
+  "encodings": [
+   "点 = 数据",
+   "线 = 拟合",
+   "竖线 = 残差"
+  ],
+  "geometry_constraints": [
+   "拟合由数据计算",
+   "报告 R² 或斜率 CI"
+  ],
+  "lod": {
+   "0": "点 + 线",
+   "1": "带残差",
+   "2": "带置信带与方程"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "多项式",
+   "稳健回归"
+  ],
+  "misrepresentations": [
+   "外推超出数据范围"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲两变量关系的强度与方向时",
+  "implementation": {
+   "glyphs": "glyphs.regression_fit(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "forest-plot",
+  "name": "森林图",
+  "domains": [
+   "stats",
+   "medicine"
+  ],
+  "semantics": "各研究效应量与置信区间，菱形为合并估计",
+  "encodings": [
+   "方块大小 ∝ 权重",
+   "横线 = CI",
+   "菱形 = 合并",
+   "竖线 = 无效应"
+  ],
+  "geometry_constraints": [
+   "合并方法（固定 / 随机效应）写明"
+  ],
+  "lod": {
+   "0": "几行",
+   "1": "带合并",
+   "2": "加异质性统计量"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "亚组森林图",
+   "多指标"
+  ],
+  "misrepresentations": [
+   "方块大小与权重无关"
+  ],
+  "typical_layer": "exact",
+  "use_when": "元分析或多数据集效应对比时",
+  "implementation": {
+   "glyphs": "glyphs.forest_plot(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "clustered-heatmap",
+  "name": "聚类热图",
+  "domains": [
+   "stats",
+   "bio"
+  ],
+  "semantics": "按层次聚类重排的矩阵与树状图",
+  "encodings": [
+   "深浅 = 值",
+   "树状图 = 聚类"
+  ],
+  "geometry_constraints": [
+   "行列顺序由聚类决定",
+   "色标与归一化写明"
+  ],
+  "lod": {
+   "0": "一块热图",
+   "1": "带树状图",
+   "2": "带色标与分组条"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "只聚行",
+   "双向聚类"
+  ],
+  "misrepresentations": [
+   "不说明归一化与距离度量"
+  ],
+  "typical_layer": "exact",
+  "use_when": "展示高维样本的分组结构时",
+  "implementation": {
+   "glyphs": "glyphs.clustered_heatmap(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "donut",
+  "name": "环形图",
+  "domains": [
+   "stats"
+  ],
+  "semantics": "少数几部分组成一个整体",
+  "encodings": [
+   "扇区角度 ∝ 比例"
+  ],
+  "geometry_constraints": [
+   "部分数 ≤ 5",
+   "总和 100%"
+  ],
+  "lod": {
+   "0": "一个环",
+   "1": "带数值",
+   "2": "中心写总量"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "饼图",
+   "多层环"
+  ],
+  "misrepresentations": [
+   "部分太多",
+   "比较两个饼"
+  ],
+  "typical_layer": "exact",
+  "use_when": "只有少数部分且读者只需看占比时；否则用柱",
+  "implementation": {
+   "glyphs": "glyphs.pie_donut(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "venn3",
+  "name": "三集合 Venn 图",
+  "domains": [
+   "stats",
+   "bio"
+  ],
+  "semantics": "三个集合的交并关系",
+  "encodings": [
+   "圆 = 集合",
+   "重叠 = 交集"
+  ],
+  "geometry_constraints": [
+   "七个区域都存在",
+   "面积不按比例时注明"
+  ],
+  "lod": {
+   "0": "三圆",
+   "1": "带计数",
+   "2": "面积按比例（Euler）"
+  },
+  "permitted_abstractions": [
+   "面积示意"
+  ],
+  "variants": [
+   "Euler 图",
+   "UpSet 图（集合多时）"
+  ],
+  "misrepresentations": [
+   "用面积暗示数量却不成比例"
+  ],
+  "typical_layer": "structural",
+  "use_when": "集合不超过 3 个时；更多用 UpSet",
+  "implementation": {
+   "glyphs": "glyphs.venn3(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "bland-altman",
+  "name": "Bland–Altman 图",
+  "domains": [
+   "stats",
+   "medicine"
+  ],
+  "semantics": "两种测量方法的一致性：差值对均值",
+  "encodings": [
+   "点 = 样本",
+   "实线 = 平均偏差",
+   "虚线 = 95% 一致性界限"
+  ],
+  "geometry_constraints": [
+   "界限 = 偏差 ± 1.96 SD"
+  ],
+  "lod": {
+   "0": "点云",
+   "1": "带界限",
+   "2": "标偏差与界限数值"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "比例差值版"
+  ],
+  "misrepresentations": [
+   "用相关系数代替一致性"
+  ],
+  "typical_layer": "exact",
+  "use_when": "比较两种测量方法时",
+  "implementation": {
+   "glyphs": "glyphs.bland_altman(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "calibration",
+  "name": "校准图（可靠性图）",
+  "domains": [
+   "ml",
+   "stats"
+  ],
+  "semantics": "各置信度区间的准确率对置信度；与对角线的差 = 校准误差",
+  "encodings": [
+   "柱 = 准确率",
+   "浅色 = 差距",
+   "虚线 = 完美校准"
+  ],
+  "geometry_constraints": [
+   "分箱方式写明",
+   "报告 ECE"
+  ],
+  "lod": {
+   "0": "柱",
+   "1": "带差距",
+   "2": "加样本数直方"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "等频分箱",
+   "多类校准"
+  ],
+  "misrepresentations": [
+   "分箱少样本时不注明"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲置信度是否可信时",
+  "implementation": {
+   "glyphs": "glyphs.calibration(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "pareto-front",
+  "name": "帕累托前沿",
+  "domains": [
+   "ml",
+   "optimization"
+  ],
+  "semantics": "成本与质量的权衡；非支配点连成前沿",
+  "encodings": [
+   "灰点 = 被支配",
+   "彩点 + 折线 = 前沿"
+  ],
+  "geometry_constraints": [
+   "前沿由支配关系计算",
+   "两轴方向（越大越好）标明"
+  ],
+  "lod": {
+   "0": "点云",
+   "1": "带前沿",
+   "2": "标本文方法位置"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "三目标",
+   "带等预算线"
+  ],
+  "misrepresentations": [
+   "前沿点被其他点支配"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲效率-质量权衡时",
+  "implementation": {
+   "glyphs": "glyphs.pareto_front(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "waterfall",
+  "name": "瀑布图",
+  "domains": [
+   "stats",
+   "ml"
+  ],
+  "semantics": "从起点出发的有符号增量累积到总量（消融贡献、成本分解）",
+  "encodings": [
+   "浮动柱 = 增量",
+   "颜色 = 正负",
+   "末柱 = 总量"
+  ],
+  "geometry_constraints": [
+   "增量和等于总量"
+  ],
+  "lod": {
+   "0": "几根浮动柱",
+   "1": "带连接线",
+   "2": "标数值"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "水平瀑布"
+  ],
+  "misrepresentations": [
+   "增量顺序改变结论却未说明"
+  ],
+  "typical_layer": "exact",
+  "use_when": "逐项贡献加总是论点时",
+  "implementation": {
+   "glyphs": "glyphs.waterfall(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "ridgeline",
+  "name": "山脊图",
+  "domains": [
+   "stats"
+  ],
+  "semantics": "多组密度错位堆叠，看分布随条件漂移",
+  "encodings": [
+   "行 = 条件",
+   "曲线 = 密度"
+  ],
+  "geometry_constraints": [
+   "各行共享横轴",
+   "重叠程度一致"
+  ],
+  "lod": {
+   "0": "几行",
+   "1": "按条件排序",
+   "2": "加中位线"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "半透明重叠"
+  ],
+  "misrepresentations": [
+   "各行纵向尺度不同却不说明"
+  ],
+  "typical_layer": "exact",
+  "use_when": "分布随有序条件变化时",
+  "implementation": {
+   "glyphs": "glyphs.ridgeline(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "slope-chart",
+  "name": "斜率图",
+  "domains": [
+   "stats"
+  ],
+  "semantics": "成对的前后值；线的方向与斜率表示变化",
+  "encodings": [
+   "两轴",
+   "线 = 个体"
+  ],
+  "geometry_constraints": [
+   "两轴同尺度"
+  ],
+  "lod": {
+   "0": "几条线",
+   "1": "按升降着色",
+   "2": "标端点数值"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "多时间点（凹凸图）"
+  ],
+  "misrepresentations": [
+   "两轴尺度不同"
+  ],
+  "typical_layer": "exact",
+  "use_when": "强调每个单元的前后变化时",
+  "implementation": {
+   "glyphs": "glyphs.slope_chart(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "dumbbell",
+  "name": "哑铃图",
+  "domains": [
+   "stats"
+  ],
+  "semantics": "每行两个值与其差距",
+  "encodings": [
+   "两点 + 连线"
+  ],
+  "geometry_constraints": [
+   "同一横轴",
+   "按差距排序"
+  ],
+  "lod": {
+   "0": "几行",
+   "1": "按差排序",
+   "2": "标差值"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "带误差",
+   "多点"
+  ],
+  "misrepresentations": [],
+  "typical_layer": "exact",
+  "use_when": "比较两条件下的差距、行较多时",
+  "implementation": {
+   "glyphs": "glyphs.dumbbell(fig, x, y, w, h)"
+  },
+  "family": "stats"
+ },
+ {
+  "id": "discrete-distribution",
+  "name": "离散分布（词表概率等）",
+  "domains": [
+   "nlp",
+   "statistics"
+  ],
+  "semantics": "有限个类别上的概率；两分布的差异（如 KL）",
+  "encodings": [
+   "柱高 = 概率",
+   "同一横轴上两组柱 = 两个分布"
+  ],
+  "geometry_constraints": [
+   "柱高从 0 开始",
+   "两组共用纵轴"
+  ],
+  "lod": {
+   "0": "几根柱",
+   "1": "前 k 个类别 + '其余' 合并柱",
+   "2": "真实概率与差值标注"
+  },
+  "permitted_abstractions": [
+   "只画前 k 类（合并其余并标明）",
+   "数值示意（标示意）"
+  ],
+  "variants": [
+   "并排柱",
+   "叠加柱",
+   "差值柱"
+  ],
+  "misrepresentations": [
+   "用连续高斯曲线表示词表分布",
+   "纵轴不从 0 开始夸大差异"
+  ],
+  "typical_layer": "exact",
+  "implementation": {
+   "figkit": "prob_bars(fig, x, y, w, h, probs, ...)"
+  },
+  "use_when": "输出分布或分布差异是要讲的内容时",
+  "family": "stats"
+ },
+ {
+  "id": "covariance-ellipse",
+  "name": "协方差椭圆 / 线性变换",
+  "domains": [
+   "statistics",
+   "linear-algebra",
+   "ml"
+  ],
+  "semantics": "二阶统计量 Σ 的等高线；线性变换对分布形状的作用",
+  "encodings": [
+   "椭圆 = Σ 的 1σ 等高线",
+   "主轴方向与长度 = 特征向量与 √特征值",
+   "变换后的椭圆 = MΣMᵀ"
+  ],
+  "geometry_constraints": [
+   "由正定矩阵计算，不手画",
+   "前后两椭圆同一尺度"
+  ],
+  "lod": {
+   "0": "一个斜椭圆",
+   "1": "由矩阵算出的椭圆与主轴",
+   "2": "Σ 与 MΣMᵀ 同尺度对照，附一个输入向量 x 与 Mx"
+  },
+  "permitted_abstractions": [
+   "二维投影示意（标明）"
+  ],
+  "variants": [
+   "白化",
+   "预条件",
+   "PCA 主轴"
+  ],
+  "misrepresentations": [
+   "随手画的椭圆冒充计算结果",
+   "对变换后的向量再做归一化却仍标 Mx"
+  ],
+  "typical_layer": "exact|illustrative",
+  "implementation": {
+   "figkit": "cov_ellipse(fig, cx, cy, Sigma, scale)"
+  },
+  "use_when": "协方差、白化、预条件、投影是要讲的内容时",
+  "family": "stats"
+ },
+ {
+  "id": "neuron",
+  "name": "人工神经元",
+  "domains": [
+   "ml"
+  ],
+  "semantics": "加权求和加非线性：输入、权重、偏置、激活",
+  "encodings": [
+   "输入箭头 = x_i",
+   "圆 = 求和与激活",
+   "输出箭头 = y"
+  ],
+  "geometry_constraints": [
+   "输入数与公式一致"
+  ],
+  "lod": {
+   "0": "一个圆",
+   "1": "圆 + 输入输出箭头",
+   "2": "标权重 w_i、偏置与激活函数"
+  },
+  "permitted_abstractions": [
+   "省略偏置"
+  ],
+  "variants": [
+   "感知机",
+   "带激活曲线"
+  ],
+  "misrepresentations": [
+   "把生物神经元形象当作计算单元"
+  ],
+  "typical_layer": "structural",
+  "use_when": "需要解释单个单元的计算时",
+  "implementation": {
+   "glyphs": "glyphs.neuron(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "mlp",
+  "name": "多层感知机",
+  "domains": [
+   "ml"
+  ],
+  "semantics": "全连接层堆叠；层宽与全连接是要讲的内容",
+  "encodings": [
+   "列 = 层",
+   "圆 = 单元",
+   "连线 = 权重"
+  ],
+  "geometry_constraints": [
+   "相邻层全连接",
+   "层宽按真实比例或注明示意"
+  ],
+  "lod": {
+   "0": "几列点",
+   "1": "点 + 全连线",
+   "2": "标层宽、激活与参数量"
+  },
+  "permitted_abstractions": [
+   "单元数缩减（注明）"
+  ],
+  "variants": [
+   "带 dropout",
+   "带残差"
+  ],
+  "misrepresentations": [
+   "画出不存在的跨层连接"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲网络深度、宽度或全连接结构时",
+  "implementation": {
+   "glyphs": "glyphs.mlp(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "feature-maps",
+  "name": "特征图堆叠",
+  "domains": [
+   "ml",
+   "vision"
+  ],
+  "semantics": "卷积网络各阶段的特征张量：空间分辨率下降、通道增加",
+  "encodings": [
+   "板宽高 = 空间尺寸",
+   "板数 = 通道"
+  ],
+  "geometry_constraints": [
+   "尺寸逐级按真实比例变化"
+  ],
+  "lod": {
+   "0": "几叠板",
+   "1": "按阶段缩小、加厚",
+   "2": "标 C×H×W 与下采样倍数"
+  },
+  "permitted_abstractions": [
+   "通道数示意"
+  ],
+  "variants": [
+   "PlotNeuralNet 风格",
+   "二维平铺"
+  ],
+  "misrepresentations": [
+   "分辨率和通道变化方向画反"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲 CNN 主干的尺度变化时",
+  "implementation": {
+   "glyphs": "glyphs.feature_maps(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "pooling",
+  "name": "池化",
+  "domains": [
+   "ml",
+   "vision"
+  ],
+  "semantics": "窗口内取最大或平均，分辨率降低",
+  "encodings": [
+   "输入格 / 输出格",
+   "窗口高亮"
+  ],
+  "geometry_constraints": [
+   "输出尺寸按窗口和步长计算"
+  ],
+  "lod": {
+   "0": "两张网格",
+   "1": "窗口到输出格的映射",
+   "2": "标出取值与步长"
+  },
+  "permitted_abstractions": [
+   "网格缩小"
+  ],
+  "variants": [
+   "最大池化",
+   "平均池化",
+   "全局池化"
+  ],
+  "misrepresentations": [
+   "输出尺寸与步长不符"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲下采样或不变性时",
+  "implementation": {
+   "glyphs": "glyphs.pooling(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "attention-matrix",
+  "name": "注意力矩阵",
+  "domains": [
+   "ml",
+   "nlp"
+  ],
+  "semantics": "查询 × 键的注意力权重；因果掩码、局部或稀疏模式是要讲的内容",
+  "encodings": [
+   "行 = 查询 token",
+   "列 = 键 token",
+   "深浅 = 权重"
+  ],
+  "geometry_constraints": [
+   "每行和为 1（softmax）",
+   "因果掩码时上三角为空"
+  ],
+  "lod": {
+   "0": "方阵",
+   "1": "带 token 标签与掩码",
+   "2": "真实权重 + 色标"
+  },
+  "permitted_abstractions": [
+   "token 数缩减"
+  ],
+  "variants": [
+   "因果",
+   "稀疏",
+   "跨注意力"
+  ],
+  "misrepresentations": [
+   "行和不为 1 的'权重'",
+   "色标未标注"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲注意力模式或掩码结构时",
+  "implementation": {
+   "glyphs": "glyphs.attention_matrix(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "attention-head",
+  "name": "注意力头",
+  "domains": [
+   "ml",
+   "nlp"
+  ],
+  "semantics": "Q、K、V 三路投影，QKᵀ/√d 经 softmax 加权 V",
+  "encodings": [
+   "Q/K/V 方块",
+   "运算符节点",
+   "连线 = 数据流"
+  ],
+  "geometry_constraints": [
+   "缩放 √d 与 softmax 位置正确"
+  ],
+  "lod": {
+   "0": "三块到一个输出",
+   "1": "带 softmax 与矩阵乘",
+   "2": "标维度 d_k、d_v"
+  },
+  "permitted_abstractions": [
+   "省略缩放（注明）"
+  ],
+  "variants": [
+   "多头",
+   "线性注意力"
+  ],
+  "misrepresentations": [
+   "把 softmax 放在乘 V 之后"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲注意力内部计算时",
+  "implementation": {
+   "glyphs": "glyphs.qkv_head(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "transformer-block",
+  "name": "Transformer 块",
+  "domains": [
+   "ml",
+   "nlp"
+  ],
+  "semantics": "Norm→Attention→残差，Norm→MLP→残差",
+  "encodings": [
+   "子层方框",
+   "残差旁路"
+  ],
+  "geometry_constraints": [
+   "Norm 位置（pre/post）与原文一致"
+  ],
+  "lod": {
+   "0": "一个方框",
+   "1": "子层 + 残差",
+   "2": "标维度、Norm 位置与重复次数 N×"
+  },
+  "permitted_abstractions": [
+   "子层折叠"
+  ],
+  "variants": [
+   "pre-norm",
+   "post-norm",
+   "MoE 变体"
+  ],
+  "misrepresentations": [
+   "Norm 位置画错"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲模型宏观结构时",
+  "implementation": {
+   "glyphs": "glyphs.transformer_block(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "residual",
+  "name": "残差连接",
+  "domains": [
+   "ml"
+  ],
+  "semantics": "恒等旁路与主分支相加 y = x + F(x)",
+  "encodings": [
+   "旁路线",
+   "⊕"
+  ],
+  "geometry_constraints": [
+   "旁路不经过任何变换（否则标出投影）"
+  ],
+  "lod": {
+   "0": "旁路 + ⊕",
+   "1": "主分支 + 旁路 + ⊕",
+   "2": "标投影 W_s 与维度"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "带投影的旁路",
+   "门控残差"
+  ],
+  "misrepresentations": [
+   "旁路画进了变换方框"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲恒等映射或梯度通路时",
+  "implementation": {
+   "glyphs": "glyphs.residual_add(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "gate-sigmoid",
+  "name": "Sigmoid 门",
+  "domains": [
+   "ml"
+  ],
+  "semantics": "σ 把分数压到 (0,1) 作为门值",
+  "encodings": [
+   "函数曲线",
+   "阈值 0.5 线"
+  ],
+  "geometry_constraints": [
+   "由公式计算"
+  ],
+  "lod": {
+   "0": "S 曲线",
+   "1": "带 0.5 阈值",
+   "2": "标饱和区与门值"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "硬门",
+   "Gumbel 门"
+  ],
+  "misrepresentations": [
+   "画成阶跃却称 sigmoid"
+  ],
+  "typical_layer": "exact",
+  "use_when": "门控机制的取值范围是论点时",
+  "implementation": {
+   "glyphs": "glyphs.gate_sigmoid(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "router",
+  "name": "路由打分",
+  "domains": [
+   "ml"
+  ],
+  "semantics": "MoE 路由器对专家打分并选 top-k",
+  "encodings": [
+   "柱 = 分数",
+   "高亮 = 被选中"
+  ],
+  "geometry_constraints": [
+   "分数和为 1 时标明 softmax"
+  ],
+  "lod": {
+   "0": "几根柱",
+   "1": "top-k 高亮",
+   "2": "标 k 与负载"
+  },
+  "permitted_abstractions": [
+   "专家数缩减"
+  ],
+  "variants": [
+   "top-1",
+   "top-2",
+   "容量限制"
+  ],
+  "misrepresentations": [
+   "被选中的不是最高分"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲稀疏激活或负载均衡时",
+  "implementation": {
+   "glyphs": "glyphs.router_bars(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "embedding-lookup",
+  "name": "嵌入查表",
+  "domains": [
+   "ml",
+   "nlp"
+  ],
+  "semantics": "离散 id 选取嵌入矩阵的一行",
+  "encodings": [
+   "矩阵 = 词表 × 维度",
+   "高亮行 = 被取出的向量"
+  ],
+  "geometry_constraints": [
+   "取出的是行（或按约定列）"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号 / 形状 + 必要标签",
+   "2": "加数值、定义或与正文对应的标注"
+  },
+  "permitted_abstractions": [
+   "行数缩减"
+  ],
+  "variants": [
+   "位置嵌入",
+   "共享嵌入"
+  ],
+  "misrepresentations": [
+   "把查表画成对整个矩阵的乘法"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲离散输入如何变成向量时",
+  "implementation": {
+   "glyphs": "glyphs.embedding_table(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "codebook",
+  "name": "码本 / 向量量化",
+  "domains": [
+   "ml",
+   "signal"
+  ],
+  "semantics": "连续向量被映射到最近的码字",
+  "encodings": [
+   "方块 = 码字",
+   "点 = 编码器输出",
+   "连线 = 最近邻分配"
+  ],
+  "geometry_constraints": [
+   "分配按距离计算"
+  ],
+  "lod": {
+   "0": "点与码字",
+   "1": "带分配线",
+   "2": "加 Voronoi 区域"
+  },
+  "permitted_abstractions": [
+   "码字数缩减"
+  ],
+  "variants": [
+   "残差 VQ",
+   "乘积量化"
+  ],
+  "misrepresentations": [
+   "分配到非最近码字"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲离散化或量化时",
+  "implementation": {
+   "glyphs": "glyphs.codebook(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "latent-gaussian",
+  "name": "高斯潜变量",
+  "domains": [
+   "ml",
+   "stats"
+  ],
+  "semantics": "潜空间中的各向同性高斯先验与一个样本",
+  "encodings": [
+   "同心圆 = 等密度线",
+   "点 = 样本"
+  ],
+  "geometry_constraints": [
+   "等密度线按 σ 等距"
+  ],
+  "lod": {
+   "0": "一个圆",
+   "1": "1/2/3σ 等密度圆",
+   "2": "带后验椭圆对比"
+  },
+  "permitted_abstractions": [
+   "二维示意"
+  ],
+  "variants": [
+   "先验 vs 后验",
+   "混合高斯"
+  ],
+  "misrepresentations": [
+   "等密度线间距随意"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲先验、采样或 KL 时",
+  "implementation": {
+   "glyphs": "glyphs.latent_gaussian(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "diffusion-chain",
+  "name": "扩散加噪链",
+  "domains": [
+   "ml",
+   "vision"
+  ],
+  "semantics": "x_0 → x_T 逐步加噪（或反向去噪）",
+  "encodings": [
+   "方块序列 = 各时间步",
+   "噪声强度 = 像素随机度"
+  ],
+  "geometry_constraints": [
+   "噪声按调度单调变化"
+  ],
+  "lod": {
+   "0": "几格",
+   "1": "带方向箭头",
+   "2": "标 t、q(x_t∣x_{t−1}) 与反向过程"
+  },
+  "permitted_abstractions": [
+   "步数缩减"
+  ],
+  "variants": [
+   "前向",
+   "反向",
+   "条件扩散"
+  ],
+  "misrepresentations": [
+   "噪声变化不单调"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲扩散过程的方向与步数时",
+  "implementation": {
+   "glyphs": "glyphs.noise_chain(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "loss-landscape",
+  "name": "损失等高线与优化轨迹",
+  "domains": [
+   "ml",
+   "optimization"
+  ],
+  "semantics": "损失函数等高线上的优化路径；步长与收敛",
+  "encodings": [
+   "等高线 = 损失",
+   "折线 = 迭代"
+  ],
+  "geometry_constraints": [
+   "等高线由函数计算"
+  ],
+  "lod": {
+   "0": "几条椭圆 + 路径",
+   "1": "计算的等高线与轨迹",
+   "2": "多优化器对比"
+  },
+  "permitted_abstractions": [
+   "二维切片（注明）"
+  ],
+  "variants": [
+   "动量",
+   "自适应步长"
+  ],
+  "misrepresentations": [
+   "轨迹不垂直等高线却声称是梯度下降"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲优化行为时",
+  "implementation": {
+   "glyphs": "glyphs.loss_contour(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "rnn-unrolled",
+  "name": "RNN 展开",
+  "domains": [
+   "ml"
+  ],
+  "semantics": "时间展开的循环单元；隐状态沿时间传递",
+  "encodings": [
+   "方块 = 时间步",
+   "横向箭头 = 隐状态",
+   "竖箭头 = 输入输出"
+  ],
+  "geometry_constraints": [
+   "各步共享参数（同一颜色）"
+  ],
+  "lod": {
+   "0": "几个方块",
+   "1": "带输入输出",
+   "2": "标 h_t、x_t 与共享权重"
+  },
+  "permitted_abstractions": [
+   "步数缩减"
+  ],
+  "variants": [
+   "双向",
+   "编码器-解码器"
+  ],
+  "misrepresentations": [
+   "各步画成不同参数"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲时序依赖时",
+  "implementation": {
+   "glyphs": "glyphs.recurrent_unrolled(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "lstm-cell",
+  "name": "LSTM 单元",
+  "domains": [
+   "ml"
+  ],
+  "semantics": "遗忘、输入、输出门与细胞状态更新",
+  "encodings": [
+   "顶部直线 = 细胞状态",
+   "方框 = 门（σ 或 tanh）",
+   "⊗ ⊕ = 逐元素运算"
+  ],
+  "geometry_constraints": [
+   "门的连接与公式一致"
+  ],
+  "lod": {
+   "0": "一个方框",
+   "1": "门与运算符",
+   "2": "标 f_t、i_t、o_t、c_t"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "GRU",
+   "peephole"
+  ],
+  "misrepresentations": [
+   "遗忘门接在加法之后"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲门控循环机制时",
+  "implementation": {
+   "glyphs": "glyphs.lstm_cell(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "dropout",
+  "name": "Dropout",
+  "domains": [
+   "ml"
+  ],
+  "semantics": "训练时随机置零单元及其连边",
+  "encodings": [
+   "叉 = 被丢弃单元",
+   "保留连边"
+  ],
+  "geometry_constraints": [
+   "输入输出层不丢弃（除非方法如此）"
+  ],
+  "lod": {
+   "0": "网络 + 叉",
+   "1": "一个采样掩码",
+   "2": "多掩码对比"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "DropConnect",
+   "空间 dropout"
+  ],
+  "misrepresentations": [
+   "推理时仍画丢弃"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲正则化或子网络采样时",
+  "implementation": {
+   "glyphs": "glyphs.dropout(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "autoencoder",
+  "name": "自编码器",
+  "domains": [
+   "ml"
+  ],
+  "semantics": "编码器压缩到瓶颈码，再由解码器重建",
+  "encodings": [
+   "梯形宽度 = 维度",
+   "中间块 = 潜码"
+  ],
+  "geometry_constraints": [
+   "瓶颈窄于输入"
+  ],
+  "lod": {
+   "0": "沙漏形",
+   "1": "标维度",
+   "2": "加重建损失"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "去噪",
+   "稀疏",
+   "掩码自编码"
+  ],
+  "misrepresentations": [
+   "瓶颈不窄却称压缩"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲表示学习或压缩时",
+  "implementation": {
+   "glyphs": "glyphs.autoencoder(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "vae",
+  "name": "变分自编码器",
+  "domains": [
+   "ml"
+  ],
+  "semantics": "编码器输出 μ、σ，重参数化采样 z = μ + σ⊙ε，再解码",
+  "encodings": [
+   "μ/σ 两块",
+   "ε 节点",
+   "z 块"
+  ],
+  "geometry_constraints": [
+   "ε 来自 N(0, I) 且不回传梯度"
+  ],
+  "lod": {
+   "0": "沙漏 + 潜码",
+   "1": "带 μ、σ、ε",
+   "2": "标 KL 与重建项"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "条件 VAE",
+   "VQ-VAE"
+  ],
+  "misrepresentations": [
+   "采样节点画成可导路径"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲生成模型的推断结构时",
+  "implementation": {
+   "glyphs": "glyphs.vae(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "gan",
+  "name": "生成对抗网络",
+  "domains": [
+   "ml"
+  ],
+  "semantics": "生成器从噪声生成样本，判别器区分真假，梯度回传给生成器",
+  "encodings": [
+   "G 梯形",
+   "D 梯形",
+   "真 / 假样本",
+   "虚线 = 对抗信号"
+  ],
+  "geometry_constraints": [
+   "真实样本不经过 G"
+  ],
+  "lod": {
+   "0": "两个网络",
+   "1": "带真假样本",
+   "2": "标两个损失"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "条件 GAN",
+   "CycleGAN"
+  ],
+  "misrepresentations": [
+   "真实数据也画进生成器"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲对抗训练结构时",
+  "implementation": {
+   "glyphs": "glyphs.gan(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "rl-loop",
+  "name": "强化学习交互回路",
+  "domains": [
+   "ml",
+   "control"
+  ],
+  "semantics": "智能体输出动作，环境返回状态与奖励",
+  "encodings": [
+   "上框 = 智能体",
+   "下框 = 环境",
+   "箭头 = a_t、s_{t+1}、r_{t+1}"
+  ],
+  "geometry_constraints": [
+   "时间下标一致"
+  ],
+  "lod": {
+   "0": "两框一环",
+   "1": "三种信号",
+   "2": "加策略与价值函数"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "多智能体",
+   "基于模型"
+  ],
+  "misrepresentations": [
+   "奖励画成智能体输出"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲 RL 问题设定时",
+  "implementation": {
+   "glyphs": "glyphs.rl_loop(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "graph-attention",
+  "name": "图注意力聚合",
+  "domains": [
+   "ml",
+   "graph"
+  ],
+  "semantics": "中心节点按注意力 α_ij 加权聚合邻居",
+  "encodings": [
+   "边宽 ∝ α",
+   "中心节点高亮"
+  ],
+  "geometry_constraints": [
+   "α 对邻居归一化（和为 1）"
+  ],
+  "lod": {
+   "0": "星形",
+   "1": "按权重的边宽",
+   "2": "多头注意力并排"
+  },
+  "permitted_abstractions": [
+   "邻居数缩减"
+  ],
+  "variants": [
+   "GAT",
+   "Transformer on graph"
+  ],
+  "misrepresentations": [
+   "边宽与权重不对应"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲图上的加权聚合时",
+  "implementation": {
+   "glyphs": "glyphs.graph_attention(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "hmm",
+  "name": "隐马尔可夫模型",
+  "domains": [
+   "stats",
+   "ml",
+   "signal"
+  ],
+  "semantics": "隐状态链生成观测；转移与发射",
+  "encodings": [
+   "空心 = 隐变量",
+   "实心 = 观测",
+   "箭头 = 依赖"
+  ],
+  "geometry_constraints": [
+   "观测之间无直接边"
+  ],
+  "lod": {
+   "0": "链式图",
+   "1": "带转移发射",
+   "2": "标 A、B 矩阵"
+  },
+  "permitted_abstractions": [
+   "时间步缩减"
+  ],
+  "variants": [
+   "HMM",
+   "卡尔曼滤波（连续状态）"
+  ],
+  "misrepresentations": [
+   "观测之间连边"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲序列概率模型时",
+  "implementation": {
+   "glyphs": "glyphs.hmm(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "patch-embedding",
+  "name": "图像分块嵌入",
+  "domains": [
+   "ml",
+   "vision"
+  ],
+  "semantics": "图像切成 P×P 块，展平为 token 序列",
+  "encodings": [
+   "网格 = 块",
+   "条 = token"
+  ],
+  "geometry_constraints": [
+   "token 数 = (H/P)(W/P)"
+  ],
+  "lod": {
+   "0": "网格 + 序列",
+   "1": "带顺序",
+   "2": "加位置编码与 [CLS]"
+  },
+  "permitted_abstractions": [
+   "块数缩减"
+  ],
+  "variants": [
+   "重叠块",
+   "卷积 stem"
+  ],
+  "misrepresentations": [
+   "token 数与分块不符"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲 ViT 输入表示时",
+  "implementation": {
+   "glyphs": "glyphs.patch_embedding(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "mixture-of-experts",
+  "name": "专家混合层",
+  "domains": [
+   "ml"
+  ],
+  "semantics": "路由器选 top-k 专家，输出按门值加权求和",
+  "encodings": [
+   "实框 = 被选中专家",
+   "虚框 = 空闲",
+   "线宽 = 门值"
+  ],
+  "geometry_constraints": [
+   "只有 k 个专家激活",
+   "门值和为 1（若归一化）"
+  ],
+  "lod": {
+   "0": "路由 + 专家",
+   "1": "top-k 高亮",
+   "2": "标容量与负载"
+  },
+  "permitted_abstractions": [
+   "专家数缩减"
+  ],
+  "variants": [
+   "共享专家",
+   "token choice / expert choice"
+  ],
+  "misrepresentations": [
+   "所有专家都画成激活"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲稀疏条件计算时",
+  "implementation": {
+   "glyphs": "glyphs.mixture_of_experts(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "kv-cache",
+  "name": "分页 KV 缓存",
+  "domains": [
+   "ml",
+   "systems"
+  ],
+  "semantics": "固定大小的物理块存放 KV，块表把逻辑顺序映射到物理块",
+  "encodings": [
+   "上排 = 块表",
+   "下排 = 物理块",
+   "实心槽 = 已用"
+  ],
+  "geometry_constraints": [
+   "映射与块号一致"
+  ],
+  "lod": {
+   "0": "块 + 槽",
+   "1": "带块表映射",
+   "2": "标块大小与碎片"
+  },
+  "permitted_abstractions": [
+   "块数缩减"
+  ],
+  "variants": [
+   "连续缓存",
+   "前缀共享"
+  ],
+  "misrepresentations": [
+   "映射线与块号不符"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲推理内存管理时",
+  "implementation": {
+   "glyphs": "glyphs.kv_cache(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "layer-norm",
+  "name": "LayerNorm 统计范围",
+  "domains": [
+   "ml"
+  ],
+  "semantics": "N×C×(H·W) 张量中 LayerNorm 求均值方差的切片：单样本、全部通道和位置",
+  "encodings": [
+   "立方体 = 张量",
+   "阴影 = 归一化范围"
+  ],
+  "geometry_constraints": [
+   "阴影方向与定义一致；轴需标注"
+  ],
+  "lod": {
+   "0": "立方体 + 阴影",
+   "1": "标 N、C、H·W",
+   "2": "四种归一化并排"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "BatchNorm",
+   "InstanceNorm",
+   "GroupNorm"
+  ],
+  "misrepresentations": [
+   "阴影切片方向画错"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲归一化方式差异时",
+  "implementation": {
+   "glyphs": "glyphs.normalization_axes(fig, x, y, w, h, kind='layer')",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "batch-norm",
+  "name": "BatchNorm 统计范围",
+  "domains": [
+   "ml"
+  ],
+  "semantics": "同一通道、跨批次和空间位置求统计量",
+  "encodings": [
+   "立方体",
+   "阴影 = 单通道切片"
+  ],
+  "geometry_constraints": [
+   "同上"
+  ],
+  "lod": {
+   "0": "同上",
+   "1": "同上",
+   "2": "同上"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "同 layer-norm"
+  ],
+  "misrepresentations": [
+   "同 layer-norm"
+  ],
+  "typical_layer": "structural",
+  "use_when": "同上",
+  "implementation": {
+   "glyphs": "glyphs.normalization_axes(fig, x, y, w, h, kind='batch')",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "contrastive",
+  "name": "对比学习",
+  "domains": [
+   "ml"
+  ],
+  "semantics": "锚点拉近正样本、推远负样本（单位超球面）",
+  "encodings": [
+   "实心 = 锚点",
+   "浅色 = 正样本",
+   "橙色 = 负样本",
+   "箭头 = 拉 / 推"
+  ],
+  "geometry_constraints": [
+   "在单位球上（若归一化）"
+  ],
+  "lod": {
+   "0": "点 + 箭头",
+   "1": "拉推方向",
+   "2": "标温度 τ 与 InfoNCE"
+  },
+  "permitted_abstractions": [
+   "二维示意"
+  ],
+  "variants": [
+   "三元组损失",
+   "监督对比"
+  ],
+  "misrepresentations": [
+   "负样本被拉近"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲对比目标的几何意义时",
+  "implementation": {
+   "glyphs": "glyphs.contrastive(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "distillation",
+  "name": "知识蒸馏",
+  "domains": [
+   "ml"
+  ],
+  "semantics": "冻结的大教师输出软标签，学生模仿",
+  "encodings": [
+   "灰 = 冻结教师",
+   "彩色 = 学生",
+   "柱 = 输出分布",
+   "箭头 = 蒸馏损失"
+  ],
+  "geometry_constraints": [
+   "教师不更新（灰色或锁）"
+  ],
+  "lod": {
+   "0": "两个网络",
+   "1": "带软标签",
+   "2": "标温度与损失"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "特征蒸馏",
+   "自蒸馏"
+  ],
+  "misrepresentations": [
+   "教师画成也在更新"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲模型压缩或师生训练时",
+  "implementation": {
+   "glyphs": "glyphs.distillation(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "unet",
+  "name": "U-Net",
+  "domains": [
+   "ml",
+   "vision"
+  ],
+  "semantics": "编码路径下采样、解码路径上采样、同分辨率跳连",
+  "encodings": [
+   "块高 = 分辨率",
+   "虚箭头 = 跳连"
+  ],
+  "geometry_constraints": [
+   "跳连连接同一分辨率",
+   "深度一致"
+  ],
+  "lod": {
+   "0": "U 形",
+   "1": "带跳连",
+   "2": "标通道数与分辨率"
+  },
+  "permitted_abstractions": [
+   "层数缩减"
+  ],
+  "variants": [
+   "注意力 U-Net",
+   "扩散 U-Net"
+  ],
+  "misrepresentations": [
+   "跳连连到不同分辨率"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲分割或扩散骨干时",
+  "implementation": {
+   "glyphs": "glyphs.unet(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "multi-head",
+  "name": "多头注意力",
+  "domains": [
+   "ml",
+   "nlp"
+  ],
+  "semantics": "d_model 拆成 h 个头各自注意，再拼接投影",
+  "encodings": [
+   "左条 = 输入",
+   "小方阵 = 各头注意力",
+   "右条 = 拼接"
+  ],
+  "geometry_constraints": [
+   "头数与维度一致（d_model/h）"
+  ],
+  "lod": {
+   "0": "几个小方阵",
+   "1": "带拆分拼接",
+   "2": "标 h 与 d_k"
+  },
+  "permitted_abstractions": [
+   "头数缩减"
+  ],
+  "variants": [
+   "分组查询注意力 GQA",
+   "MQA"
+  ],
+  "misrepresentations": [
+   "头维度与总维度对不上"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲多头或 GQA 时",
+  "implementation": {
+   "glyphs": "glyphs.multi_head(fig, x, y, w, h)",
+   "reference": "结构参考 PetarV-/TikZ、PlotNeuralNet、ml-visuals（MIT）"
+  },
+  "family": "nn"
+ },
+ {
+  "id": "token-sequence",
+  "name": "token 序列",
+  "domains": [
+   "nlp",
+   "ml"
+  ],
+  "semantics": "一段真实的文本或代码被切成 token；方法作用于其中某些位置",
+  "encodings": [
+   "等宽文字 = 字面 token",
+   "底色 = 起作用的位置",
+   "刻线 = 压缩显示的未作用 token（保留真实个数）"
+  ],
+  "geometry_constraints": [
+   "顺序不可改",
+   "压缩时保留真实 token 数或标明省略"
+  ],
+  "lod": {
+   "0": "一行文字",
+   "1": "关键 token 展开、其余压缩为刻线",
+   "2": "逐 token 的开 / 关状态与预测偏移（t 打开影响 t+1）"
+  },
+  "permitted_abstractions": [
+   "压缩未作用段（标明）"
+  ],
+  "variants": [
+   "输入位置视角",
+   "输出位置视角（右移一位）"
+  ],
+  "misrepresentations": [
+   "编造 token 或输出",
+   "把作用位置画在错误的 token 上（忽略自回归偏移）"
+  ],
+  "typical_layer": "exact",
+  "implementation": {
+   "figkit": "token_strip(fig, x, y, tokens, highlight={...})",
+   "raw_svg": "逐 token 按测得宽度排开"
+  },
+  "use_when": "方法在序列的特定位置起作用时",
+  "family": "nn"
+ },
+ {
+  "id": "gate-latch",
+  "name": "门控 / 状态随时间",
+  "domains": [
+   "ml",
+   "control",
+   "signal"
+  ],
+  "semantics": "一个开 / 关或连续权重随序列位置变化；锁存、复位",
+  "encodings": [
+   "阶梯线 = 门值",
+   "上升沿 = 打开位置",
+   "下降沿 = 复位",
+   "虚线 = 阈值"
+  ],
+  "geometry_constraints": [
+   "与序列共用横轴",
+   "数值未记录时只画开关位置"
+  ],
+  "lod": {
+   "0": "开 / 关两段",
+   "1": "与 token 对齐的阶梯",
+   "2": "真实分数、阈值、锁存最大值三条线"
+  },
+  "permitted_abstractions": [
+   "分数曲线示意（标明）"
+  ],
+  "variants": [
+   "独立门",
+   "Top-1（保留胜者的 σ(m)）"
+  ],
+  "misrepresentations": [
+   "把 σ(m) 画成 0/1",
+   "把 g<0.5 画成严格为 0"
+  ],
+  "typical_layer": "exact|structural",
+  "implementation": {
+   "figkit": "gate_track(fig, x, y, w, h, spans=[...])"
+  },
+  "use_when": "门控或状态在序列上的变化是要讲的内容时",
+  "family": "nn"
+ },
+ {
+  "id": "layer-stack",
+  "name": "层的堆叠 / 深度",
+  "domains": [
+   "ml"
+  ],
+  "semantics": "网络深度；在哪一层读、哪一层写",
+  "encodings": [
+   "层 = 平行的线或板",
+   "上下 = 深浅",
+   "高亮层 = 起作用的层"
+  ],
+  "geometry_constraints": [
+   "层序与真实一致",
+   "相邻层画成相邻（可拉开间距并标明）"
+  ],
+  "lod": {
+   "0": "一叠灰板",
+   "1": "只画关键层，其余成组",
+   "2": "斜投影的层板，作用位置用竖向连接"
+  },
+  "permitted_abstractions": [
+   "成组压缩",
+   "拉开相邻层间距"
+  ],
+  "variants": [
+   "侧视",
+   "斜投影"
+  ],
+  "misrepresentations": [
+   "把读和写画在同一层",
+   "层号与代码不符"
+  ],
+  "typical_layer": "structural",
+  "implementation": {
+   "figkit": "layer_stack(fig, ...)",
+   "raw_svg": "斜投影层板（见 examples/cases）"
+  },
+  "use_when": "作用发生在模型的哪一层是要讲的内容时",
+  "family": "nn"
+ },
+ {
+  "id": "stem-samples",
+  "name": "离散采样（茎叶图）",
+  "domains": [
+   "signal"
+  ],
+  "semantics": "离散时间序列 x[n]；采样点和幅度",
+  "encodings": [
+   "竖线 + 点 = 样本",
+   "基线 = 0"
+  ],
+  "geometry_constraints": [
+   "采样间隔均匀"
+  ],
+  "lod": {
+   "0": "几根茎",
+   "1": "按真实序列",
+   "2": "标 n 与采样率"
+  },
+  "permitted_abstractions": [
+   "样本数缩减"
+  ],
+  "variants": [
+   "与连续信号叠加"
+  ],
+  "misrepresentations": [
+   "用连续曲线画离散信号"
+  ],
+  "typical_layer": "exact",
+  "use_when": "强调离散性或采样时",
+  "implementation": {
+   "glyphs": "glyphs.stem_samples(fig, x, y, w, h)"
+  },
+  "family": "signal"
+ },
+ {
+  "id": "spectrum",
+  "name": "频谱",
+  "domains": [
+   "signal"
+  ],
+  "semantics": "DFT 幅度谱；峰的位置与宽度",
+  "encodings": [
+   "横轴 = 频率",
+   "纵轴 = 幅度（线性或 dB）"
+  ],
+  "geometry_constraints": [
+   "由 FFT 计算",
+   "纵轴尺度标明"
+  ],
+  "lod": {
+   "0": "一条曲线",
+   "1": "计算的幅度谱",
+   "2": "标峰频率与窗函数"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "功率谱",
+   "dB 谱"
+  ],
+  "misrepresentations": [
+   "轴不标频率单位"
+  ],
+  "typical_layer": "exact",
+  "use_when": "频域成分是证据时",
+  "implementation": {
+   "glyphs": "glyphs.spectrum(fig, x, y, w, h)"
+  },
+  "family": "signal"
+ },
+ {
+  "id": "spectrogram",
+  "name": "时频谱",
+  "domains": [
+   "signal",
+   "audio"
+  ],
+  "semantics": "STFT 幅度随时间和频率变化",
+  "encodings": [
+   "横轴 = 时间",
+   "纵轴 = 频率",
+   "深浅 = 能量"
+  ],
+  "geometry_constraints": [
+   "窗长、跳步写明"
+  ],
+  "lod": {
+   "0": "一块渐变",
+   "1": "计算的 STFT",
+   "2": "带色标与窗参数"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "Mel 谱",
+   "小波尺度图"
+  ],
+  "misrepresentations": [
+   "不标色标或 dB"
+  ],
+  "typical_layer": "exact",
+  "use_when": "时变频率成分是论点时",
+  "implementation": {
+   "glyphs": "glyphs.spectrogram(fig, x, y, w, h)"
+  },
+  "family": "signal"
+ },
+ {
+  "id": "fir-filter",
+  "name": "FIR 抽头延迟线",
+  "domains": [
+   "signal"
+  ],
+  "semantics": "y[n] = Σ h_k x[n−k]：延迟单元、乘法、累加",
+  "encodings": [
+   "z⁻¹ 方块",
+   "抽头乘法",
+   "累加"
+  ],
+  "geometry_constraints": [
+   "抽头数与系数一致"
+  ],
+  "lod": {
+   "0": "一条延迟链",
+   "1": "带抽头与累加",
+   "2": "标 h_k"
+  },
+  "permitted_abstractions": [
+   "抽头省略"
+  ],
+  "variants": [
+   "IIR（加反馈）",
+   "转置结构"
+  ],
+  "misrepresentations": [
+   "延迟与乘法顺序错"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲滤波器结构时",
+  "implementation": {
+   "glyphs": "glyphs.fir_tapped_delay(fig, x, y, w, h)"
+  },
+  "family": "signal"
+ },
+ {
+  "id": "bode",
+  "name": "Bode 幅频图",
+  "domains": [
+   "signal",
+   "control"
+  ],
+  "semantics": "对数频率下的幅度响应；截止频率与滚降",
+  "encodings": [
+   "横轴 = log 频率",
+   "纵轴 = dB"
+  ],
+  "geometry_constraints": [
+   "由传递函数计算",
+   "滚降斜率与阶数一致"
+  ],
+  "lod": {
+   "0": "一条下降线",
+   "1": "计算曲线",
+   "2": "标 f_c 与 −20n dB/dec"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "相频",
+   "多阶对比"
+  ],
+  "misrepresentations": [
+   "滚降斜率与阶数不符"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲滤波器响应时",
+  "implementation": {
+   "glyphs": "glyphs.bode_magnitude(fig, x, y, w, h)"
+  },
+  "family": "signal"
+ },
+ {
+  "id": "constellation",
+  "name": "星座图",
+  "domains": [
+   "signal",
+   "comm"
+  ],
+  "semantics": "调制符号在 IQ 平面上的点及噪声云",
+  "encodings": [
+   "点 = 符号",
+   "散点 = 带噪接收"
+  ],
+  "geometry_constraints": [
+   "符号位置按调制方式计算"
+  ],
+  "lod": {
+   "0": "几簇点",
+   "1": "QAM/PSK 星座",
+   "2": "带判决边界"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "QPSK",
+   "16-QAM"
+  ],
+  "misrepresentations": [
+   "点位与调制阶数不符"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲调制、噪声或判决时",
+  "implementation": {
+   "glyphs": "glyphs.constellation(fig, x, y, w, h)"
+  },
+  "family": "signal"
+ },
+ {
+  "id": "window",
+  "name": "窗函数",
+  "domains": [
+   "signal"
+  ],
+  "semantics": "有限长窗的形状（Hann、Hamming）",
+  "encodings": [
+   "曲线 = 窗"
+  ],
+  "geometry_constraints": [
+   "由公式计算"
+  ],
+  "lod": {
+   "0": "一条钟形",
+   "1": "计算窗",
+   "2": "并列频响对比"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "Hann",
+   "Kaiser"
+  ],
+  "misrepresentations": [
+   "窗形状与名称不符"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲加窗、泄漏时",
+  "implementation": {
+   "glyphs": "glyphs.window_function(fig, x, y, w, h)"
+  },
+  "family": "signal"
+ },
+ {
+  "id": "beam-pattern",
+  "name": "阵列波束方向图",
+  "domains": [
+   "signal",
+   "radar"
+  ],
+  "semantics": "天线阵列在角度上的增益；主瓣指向与旁瓣",
+  "encodings": [
+   "极坐标半径 = 增益",
+   "阵元点"
+  ],
+  "geometry_constraints": [
+   "由阵列因子计算"
+  ],
+  "lod": {
+   "0": "一个瓣",
+   "1": "计算方向图",
+   "2": "标主瓣宽度与旁瓣电平"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "零陷",
+   "多波束"
+  ],
+  "misrepresentations": [
+   "主瓣方向与导向角不符"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲波束形成时",
+  "implementation": {
+   "glyphs": "glyphs.beam_pattern(fig, x, y, w, h)"
+  },
+  "family": "signal"
+ },
+ {
+  "id": "phasor",
+  "name": "相量",
+  "domains": [
+   "signal",
+   "physics"
+  ],
+  "semantics": "复数幅度与相位：单位圆上的旋转向量",
+  "encodings": [
+   "箭头 = 复振幅",
+   "角 = 相位"
+  ],
+  "geometry_constraints": [
+   "长度与相位与数值一致"
+  ],
+  "lod": {
+   "0": "一根箭头",
+   "1": "单位圆 + 箭头",
+   "2": "多相量相加"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "三相",
+   "相量和"
+  ],
+  "misrepresentations": [
+   "角度画错"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲相位关系时",
+  "implementation": {
+   "glyphs": "glyphs.phasor(fig, x, y, w, h)"
+  },
+  "family": "signal"
+ },
+ {
+  "id": "timing-diagram",
+  "name": "时序图",
+  "domains": [
+   "systems",
+   "hardware"
+  ],
+  "semantics": "数字信号随时钟的电平变化与数据有效窗",
+  "encodings": [
+   "行 = 信号",
+   "方波 = 电平",
+   "六边形 = 总线值"
+  ],
+  "geometry_constraints": [
+   "边沿对齐时钟"
+  ],
+  "lod": {
+   "0": "几行方波",
+   "1": "带总线与使能",
+   "2": "标建立/保持时间"
+  },
+  "permitted_abstractions": [
+   "周期省略"
+  ],
+  "variants": [
+   "握手协议"
+  ],
+  "misrepresentations": [
+   "边沿不对齐"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲时序约束或协议时",
+  "implementation": {
+   "glyphs": "glyphs.timing_diagram(fig, x, y, w, h)"
+  },
+  "family": "signal"
+ },
+ {
+  "id": "waveform",
+  "name": "时间序列 / 波形",
+  "domains": [
+   "signal",
+   "physics",
+   "neuroscience"
+  ],
+  "semantics": "随时间变化的信号；对齐、相关、峰值",
+  "encodings": [
+   "横轴 = 时间",
+   "纵向偏移 = 不同信号",
+   "对齐 = 对应"
+  ],
+  "geometry_constraints": [
+   "多条信号共用时间轴",
+   "由数据或公式生成"
+  ],
+  "lod": {
+   "0": "一条示意曲线",
+   "1": "真实或公式生成的波形",
+   "2": "多条对齐波形与检测阈值"
+  },
+  "permitted_abstractions": [
+   "合成信号示意（标明参数）"
+  ],
+  "variants": [
+   "单通道",
+   "多通道堆叠"
+  ],
+  "misrepresentations": [
+   "手画曲线冒充测量",
+   "不同面板时间轴不一致"
+  ],
+  "typical_layer": "exact",
+  "implementation": {
+   "figkit": "waveform(fig, x, y, w, h, samples)"
+  },
+  "use_when": "时域关系是要讲的内容时",
+  "family": "signal"
+ },
+ {
+  "id": "resistor",
+  "name": "电阻（IEEE 锯齿）",
+  "domains": [
+   "ee"
+  ],
+  "semantics": "线性电阻元件",
+  "encodings": [
+   "锯齿 = 电阻"
+  ],
+  "geometry_constraints": [
+   "同一图只用一种标准（IEEE 锯齿或 IEC 矩形）"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "标阻值"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "可变电阻",
+   "电位器"
+  ],
+  "misrepresentations": [
+   "IEEE 与 IEC 混用"
+  ],
+  "typical_layer": "structural",
+  "use_when": "画电路图时",
+  "implementation": {
+   "glyphs": "glyphs.two_terminal(fig, x, y, w, h, kind='resistor')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "resistor-iec",
+  "name": "电阻（IEC 矩形）",
+  "domains": [
+   "ee"
+  ],
+  "semantics": "IEC 60617 电阻符号（欧洲期刊常用）",
+  "encodings": [
+   "矩形 = 电阻"
+  ],
+  "geometry_constraints": [
+   "同上"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "标阻值"
+  },
+  "permitted_abstractions": [],
+  "variants": [],
+  "misrepresentations": [
+   "同上"
+  ],
+  "typical_layer": "structural",
+  "use_when": "投 IEC 风格期刊或与已有图保持一致时",
+  "implementation": {
+   "glyphs": "glyphs.two_terminal(fig, x, y, w, h, kind='resistor-iec')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "capacitor",
+  "name": "电容",
+  "domains": [
+   "ee"
+  ],
+  "semantics": "两极板储能元件",
+  "encodings": [
+   "两条平行短线"
+  ],
+  "geometry_constraints": [
+   "极板等长（有极性电容另用符号）"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "标容值"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "电解电容",
+   "可变电容"
+  ],
+  "misrepresentations": [],
+  "typical_layer": "structural",
+  "use_when": "画电路图时",
+  "implementation": {
+   "glyphs": "glyphs.two_terminal(fig, x, y, w, h, kind='capacitor')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "inductor",
+  "name": "电感",
+  "domains": [
+   "ee"
+  ],
+  "semantics": "线圈储能元件",
+  "encodings": [
+   "半圆串 = 线圈"
+  ],
+  "geometry_constraints": [],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "标感值"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "耦合电感",
+   "变压器"
+  ],
+  "misrepresentations": [],
+  "typical_layer": "structural",
+  "use_when": "画电路图时",
+  "implementation": {
+   "glyphs": "glyphs.two_terminal(fig, x, y, w, h, kind='inductor')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "diode",
+  "name": "二极管",
+  "domains": [
+   "ee"
+  ],
+  "semantics": "单向导通元件，三角指向导通方向",
+  "encodings": [
+   "三角 + 竖线（阴极）"
+  ],
+  "geometry_constraints": [
+   "方向与电路一致"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "标型号"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "齐纳",
+   "肖特基"
+  ],
+  "misrepresentations": [
+   "方向画反"
+  ],
+  "typical_layer": "structural",
+  "use_when": "画电路图时",
+  "implementation": {
+   "glyphs": "glyphs.two_terminal(fig, x, y, w, h, kind='diode')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "led",
+  "name": "发光二极管",
+  "domains": [
+   "ee",
+   "optics"
+  ],
+  "semantics": "二极管加出射光箭头",
+  "encodings": [
+   "二极管 + 两支外向箭头"
+  ],
+  "geometry_constraints": [
+   "光箭头朝外（光电二极管朝内）"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "标波长"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "光电二极管"
+  ],
+  "misrepresentations": [
+   "光箭头方向与器件类型不符"
+  ],
+  "typical_layer": "structural",
+  "use_when": "光电系统图",
+  "implementation": {
+   "glyphs": "glyphs.two_terminal(fig, x, y, w, h, kind='led')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "battery",
+  "name": "电池",
+  "domains": [
+   "ee"
+  ],
+  "semantics": "直流电源，长线为正极",
+  "encodings": [
+   "长短两线"
+  ],
+  "geometry_constraints": [
+   "长线 = 正极"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "标电压"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "电池组"
+  ],
+  "misrepresentations": [
+   "正负极画反"
+  ],
+  "typical_layer": "structural",
+  "use_when": "画电路图时",
+  "implementation": {
+   "glyphs": "glyphs.two_terminal(fig, x, y, w, h, kind='battery')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "voltage-source",
+  "name": "交流电压源",
+  "domains": [
+   "ee"
+  ],
+  "semantics": "正弦电压源",
+  "encodings": [
+   "圆 + 正弦"
+  ],
+  "geometry_constraints": [
+   "直流源另用 ± 标记"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "标幅值与频率"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "直流电压源",
+   "受控源（菱形）"
+  ],
+  "misrepresentations": [],
+  "typical_layer": "structural",
+  "use_when": "画电路图时",
+  "implementation": {
+   "glyphs": "glyphs.two_terminal(fig, x, y, w, h, kind='source-v')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "current-source",
+  "name": "电流源",
+  "domains": [
+   "ee"
+  ],
+  "semantics": "理想电流源，箭头为电流方向",
+  "encodings": [
+   "圆 + 箭头"
+  ],
+  "geometry_constraints": [
+   "箭头方向与参考方向一致"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "标电流"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "受控电流源"
+  ],
+  "misrepresentations": [],
+  "typical_layer": "structural",
+  "use_when": "画电路图时",
+  "implementation": {
+   "glyphs": "glyphs.two_terminal(fig, x, y, w, h, kind='source-i')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "switch",
+  "name": "开关",
+  "domains": [
+   "ee"
+  ],
+  "semantics": "单刀单掷开关",
+  "encodings": [
+   "两触点 + 斜刀"
+  ],
+  "geometry_constraints": [
+   "常开 / 常闭状态与描述一致"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "标控制信号"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "单刀双掷",
+   "继电器"
+  ],
+  "misrepresentations": [],
+  "typical_layer": "structural",
+  "use_when": "画电路或控制图时",
+  "implementation": {
+   "glyphs": "glyphs.two_terminal(fig, x, y, w, h, kind='switch')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "fuse",
+  "name": "保险丝",
+  "domains": [
+   "ee"
+  ],
+  "semantics": "过流保护元件",
+  "encodings": [
+   "矩形 + 中线"
+  ],
+  "geometry_constraints": [],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "标额定电流"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "断路器"
+  ],
+  "misrepresentations": [],
+  "typical_layer": "structural",
+  "use_when": "画电路图时",
+  "implementation": {
+   "glyphs": "glyphs.two_terminal(fig, x, y, w, h, kind='fuse')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "ground",
+  "name": "接地",
+  "domains": [
+   "ee"
+  ],
+  "semantics": "参考地",
+  "encodings": [
+   "三条递减横线"
+  ],
+  "geometry_constraints": [
+   "同一图地符号统一（信号地、机壳地区分）"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "区分地类型"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "机壳地",
+   "信号地"
+  ],
+  "misrepresentations": [],
+  "typical_layer": "structural",
+  "use_when": "画电路图时",
+  "implementation": {
+   "glyphs": "glyphs.two_terminal(fig, x, y, w, h, kind='ground')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "transistor-npn",
+  "name": "NPN 三极管",
+  "domains": [
+   "ee"
+  ],
+  "semantics": "基极、集电极、发射极；发射极箭头向外",
+  "encodings": [
+   "圆 + 基极竖线 + 两斜线"
+  ],
+  "geometry_constraints": [
+   "箭头方向区分 NPN / PNP"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "标型号与引脚"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "PNP",
+   "MOSFET"
+  ],
+  "misrepresentations": [
+   "箭头方向与类型不符"
+  ],
+  "typical_layer": "structural",
+  "use_when": "画模拟电路时",
+  "implementation": {
+   "glyphs": "glyphs.transistor_npn(fig, x, y, w, h)",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "logic-or",
+  "name": "或门",
+  "domains": [
+   "ee",
+   "systems"
+  ],
+  "semantics": "OR 门独特形状",
+  "encodings": [
+   "弯背尖头形"
+  ],
+  "geometry_constraints": [],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准形状",
+   "2": "带真值表"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "IEC 矩形 ≥1"
+  ],
+  "misrepresentations": [
+   "与 / 或形状混淆"
+  ],
+  "typical_layer": "structural",
+  "use_when": "数字逻辑图",
+  "implementation": {
+   "glyphs": "glyphs.logic_gate(fig, x, y, w, h, kind='or')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "logic-xor",
+  "name": "异或门",
+  "domains": [
+   "ee",
+   "systems"
+  ],
+  "semantics": "XOR：或门前加一条弧",
+  "encodings": [
+   "双弧背"
+  ],
+  "geometry_constraints": [],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准形状",
+   "2": "带真值表"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "XNOR"
+  ],
+  "misrepresentations": [],
+  "typical_layer": "structural",
+  "use_when": "数字逻辑图",
+  "implementation": {
+   "glyphs": "glyphs.logic_gate(fig, x, y, w, h, kind='xor')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "logic-not",
+  "name": "非门",
+  "domains": [
+   "ee",
+   "systems"
+  ],
+  "semantics": "反相器：三角 + 圆圈",
+  "encodings": [
+   "三角 + 输出圆圈"
+  ],
+  "geometry_constraints": [],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准形状",
+   "2": "加数值、定义或与正文对应的标注"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "缓冲器（无圆圈）"
+  ],
+  "misrepresentations": [],
+  "typical_layer": "structural",
+  "use_when": "数字逻辑图",
+  "implementation": {
+   "glyphs": "glyphs.logic_gate(fig, x, y, w, h, kind='not')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "logic-nand",
+  "name": "与非门",
+  "domains": [
+   "ee",
+   "systems"
+  ],
+  "semantics": "AND 加输出圆圈",
+  "encodings": [
+   "D 形 + 圆圈"
+  ],
+  "geometry_constraints": [],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准形状",
+   "2": "带真值表"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "NOR"
+  ],
+  "misrepresentations": [],
+  "typical_layer": "structural",
+  "use_when": "数字逻辑图",
+  "implementation": {
+   "glyphs": "glyphs.logic_gate(fig, x, y, w, h, kind='nand')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "flip-flop",
+  "name": "D 触发器",
+  "domains": [
+   "ee",
+   "systems"
+  ],
+  "semantics": "边沿触发存储一位：D、Q、时钟三角",
+  "encodings": [
+   "方框 + 时钟三角 + 引脚名"
+  ],
+  "geometry_constraints": [
+   "时钟三角表示边沿触发"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "标置位复位"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "JK",
+   "T 触发器"
+  ],
+  "misrepresentations": [
+   "漏掉时钟三角"
+  ],
+  "typical_layer": "structural",
+  "use_when": "时序逻辑图",
+  "implementation": {
+   "glyphs": "glyphs.flip_flop(fig, x, y, w, h)",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "mux",
+  "name": "多路选择器",
+  "domains": [
+   "ee",
+   "systems"
+  ],
+  "semantics": "选择线决定哪路输入通过",
+  "encodings": [
+   "梯形",
+   "选择线"
+  ],
+  "geometry_constraints": [
+   "输入数 = 2^选择位数"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "标选择位"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "解复用器"
+  ],
+  "misrepresentations": [
+   "输入数与选择位不符"
+  ],
+  "typical_layer": "structural",
+  "use_when": "数据通路图",
+  "implementation": {
+   "glyphs": "glyphs.mux(fig, x, y, w, h)",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "summing-junction",
+  "name": "求和节点",
+  "domains": [
+   "signal",
+   "control"
+  ],
+  "semantics": "多路信号相加（反馈处标符号 −）",
+  "encodings": [
+   "圆 + 加号",
+   "输入处 ± 号"
+  ],
+  "geometry_constraints": [
+   "每个输入的符号标明"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "标符号"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "Σ 方框"
+  ],
+  "misrepresentations": [
+   "负反馈处漏标负号"
+  ],
+  "typical_layer": "structural",
+  "use_when": "信号流图与控制框图",
+  "implementation": {
+   "glyphs": "glyphs.dsp_block(fig, x, y, w, h, kind='sum')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "multiplier",
+  "name": "乘法器",
+  "domains": [
+   "signal"
+  ],
+  "semantics": "两路信号相乘",
+  "encodings": [
+   "圆 + 叉"
+  ],
+  "geometry_constraints": [],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "加数值、定义或与正文对应的标注"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "增益块（三角）"
+  ],
+  "misrepresentations": [
+   "与求和符号混淆"
+  ],
+  "typical_layer": "structural",
+  "use_when": "信号流图",
+  "implementation": {
+   "glyphs": "glyphs.dsp_block(fig, x, y, w, h, kind='mult')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "mixer",
+  "name": "混频器",
+  "domains": [
+   "signal",
+   "comm"
+  ],
+  "semantics": "信号与本振相乘实现变频",
+  "encodings": [
+   "圆 + 叉 + 本振"
+  ],
+  "geometry_constraints": [],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "带本振",
+   "2": "标频率"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "正交混频（I/Q）"
+  ],
+  "misrepresentations": [],
+  "typical_layer": "structural",
+  "use_when": "通信系统框图",
+  "implementation": {
+   "glyphs": "glyphs.dsp_block(fig, x, y, w, h, kind='mixer')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "unit-delay",
+  "name": "单位延迟 z⁻¹",
+  "domains": [
+   "signal"
+  ],
+  "semantics": "延迟一个采样",
+  "encodings": [
+   "方框 + z⁻¹"
+  ],
+  "geometry_constraints": [],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "加数值、定义或与正文对应的标注"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "z⁻ᴰ"
+  ],
+  "misrepresentations": [
+   "与积分 1/s 混用"
+  ],
+  "typical_layer": "structural",
+  "use_when": "离散系统框图",
+  "implementation": {
+   "glyphs": "glyphs.dsp_block(fig, x, y, w, h, kind='delay')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "integrator",
+  "name": "积分器",
+  "domains": [
+   "signal",
+   "control"
+  ],
+  "semantics": "连续时间积分 1/s",
+  "encodings": [
+   "方框 + ∫ 或 1/s"
+  ],
+  "geometry_constraints": [
+   "连续 / 离散系统符号不混用"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "加数值、定义或与正文对应的标注"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "离散积分"
+  ],
+  "misrepresentations": [],
+  "typical_layer": "structural",
+  "use_when": "控制框图",
+  "implementation": {
+   "glyphs": "glyphs.dsp_block(fig, x, y, w, h, kind='integrator')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "filter-block",
+  "name": "滤波器框",
+  "domains": [
+   "signal"
+  ],
+  "semantics": "滤波器（框内画幅频形状：低通、带通…）",
+  "encodings": [
+   "方框 + 响应草图"
+  ],
+  "geometry_constraints": [
+   "草图形状与滤波器类型一致"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "带草图",
+   "2": "标截止频率"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "高通",
+   "带通"
+  ],
+  "misrepresentations": [
+   "草图与类型不符"
+  ],
+  "typical_layer": "structural",
+  "use_when": "系统框图",
+  "implementation": {
+   "glyphs": "glyphs.dsp_block(fig, x, y, w, h, kind='filter')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "amplifier",
+  "name": "放大器 / 增益",
+  "domains": [
+   "signal",
+   "ee"
+  ],
+  "semantics": "增益块",
+  "encodings": [
+   "三角形"
+  ],
+  "geometry_constraints": [
+   "方向指向输出"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "标增益 dB"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "可变增益"
+  ],
+  "misrepresentations": [
+   "方向画反"
+  ],
+  "typical_layer": "structural",
+  "use_when": "系统框图",
+  "implementation": {
+   "glyphs": "glyphs.dsp_block(fig, x, y, w, h, kind='amp')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "adc",
+  "name": "模数转换器",
+  "domains": [
+   "signal",
+   "ee"
+  ],
+  "semantics": "连续信号到离散数字的转换（尖端指向数字侧）",
+  "encodings": [
+   "五边形 + 阶梯"
+  ],
+  "geometry_constraints": [
+   "尖端方向 = 转换方向"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "标位宽与采样率"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "DAC"
+  ],
+  "misrepresentations": [
+   "方向画反"
+  ],
+  "typical_layer": "structural",
+  "use_when": "采集链路框图",
+  "implementation": {
+   "glyphs": "glyphs.dsp_block(fig, x, y, w, h, kind='adc')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "dac",
+  "name": "数模转换器",
+  "domains": [
+   "signal",
+   "ee"
+  ],
+  "semantics": "数字到模拟",
+  "encodings": [
+   "反向五边形"
+  ],
+  "geometry_constraints": [
+   "同上"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "标位宽"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "ADC"
+  ],
+  "misrepresentations": [
+   "同上"
+  ],
+  "typical_layer": "structural",
+  "use_when": "同上",
+  "implementation": {
+   "glyphs": "glyphs.dsp_block(fig, x, y, w, h, kind='dac')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "antenna",
+  "name": "天线",
+  "domains": [
+   "comm",
+   "radar"
+  ],
+  "semantics": "发射或接收天线",
+  "encodings": [
+   "三角 + 竖线 + 辐射弧"
+  ],
+  "geometry_constraints": [],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "标阵元数"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "阵列天线"
+  ],
+  "misrepresentations": [],
+  "typical_layer": "structural",
+  "use_when": "无线系统图",
+  "implementation": {
+   "glyphs": "glyphs.dsp_block(fig, x, y, w, h, kind='antenna')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "oscillator",
+  "name": "振荡器 / 本振",
+  "domains": [
+   "signal",
+   "comm"
+  ],
+  "semantics": "周期信号源",
+  "encodings": [
+   "圆 + 正弦"
+  ],
+  "geometry_constraints": [],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "标频率"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "VCO"
+  ],
+  "misrepresentations": [],
+  "typical_layer": "structural",
+  "use_when": "系统框图",
+  "implementation": {
+   "glyphs": "glyphs.dsp_block(fig, x, y, w, h, kind='oscillator')",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "feedback-loop",
+  "name": "负反馈控制回路",
+  "domains": [
+   "control"
+  ],
+  "semantics": "参考 → 比较 → 控制器 → 被控对象 → 输出，传感器反馈相减",
+  "encodings": [
+   "框 = 控制器 / 对象",
+   "Σ 与负号",
+   "回路"
+  ],
+  "geometry_constraints": [
+   "反馈处负号必须标"
+  ],
+  "lod": {
+   "0": "一个回路",
+   "1": "标准框图",
+   "2": "标传递函数"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "前馈",
+   "级联控制"
+  ],
+  "misrepresentations": [
+   "漏标负号"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲控制结构时",
+  "implementation": {
+   "glyphs": "glyphs.feedback_loop(fig, x, y, w, h)",
+   "reference": "符号约定参考 schemdraw / circuitikz（IEEE、IEC 60617）"
+  },
+  "family": "circuits"
+ },
+ {
+  "id": "rc-circuit",
+  "name": "RC 电路",
+  "domains": [
+   "physics",
+   "ee"
+  ],
+  "semantics": "电源、电阻、电容组成的一阶电路",
+  "encodings": [
+   "IEEE/IEC 符号",
+   "导线 = 连接"
+  ],
+  "geometry_constraints": [
+   "符号标准统一（不要 IEEE 与 IEC 混用）"
+  ],
+  "lod": {
+   "0": "方框连线",
+   "1": "标准符号",
+   "2": "标元件值与节点"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "RL",
+   "RLC"
+  ],
+  "misrepresentations": [
+   "符号标准混用"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲电路拓扑时",
+  "implementation": {
+   "glyphs": "glyphs.resistor_circuit(fig, x, y, w, h)"
+  },
+  "family": "physics"
+ },
+ {
+  "id": "op-amp",
+  "name": "运算放大器",
+  "domains": [
+   "ee"
+  ],
+  "semantics": "差分输入、单端输出的放大器三角形",
+  "encodings": [
+   "三角形",
+   "+/− 输入"
+  ],
+  "geometry_constraints": [
+   "正负输入位置与电路一致"
+  ],
+  "lod": {
+   "0": "三角形",
+   "1": "带 ± 标记",
+   "2": "带反馈网络"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "比较器",
+   "仪表放大器"
+  ],
+  "misrepresentations": [
+   "正负输入接反"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲放大或反馈结构时",
+  "implementation": {
+   "glyphs": "glyphs.opamp(fig, x, y, w, h)"
+  },
+  "family": "physics"
+ },
+ {
+  "id": "logic-gate",
+  "name": "与门",
+  "domains": [
+   "ee",
+   "systems"
+  ],
+  "semantics": "AND 门（独特形状符号）",
+  "encodings": [
+   "D 形 = AND"
+  ],
+  "geometry_constraints": [
+   "输入数与逻辑一致"
+  ],
+  "lod": {
+   "0": "一个门",
+   "1": "标准形状",
+   "2": "带真值表"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "矩形（IEC）符号"
+  ],
+  "misrepresentations": [
+   "与/或形状混淆"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲数字逻辑时",
+  "implementation": {
+   "glyphs": "glyphs.logic_gate_and(fig, x, y, w, h)"
+  },
+  "family": "physics"
+ },
+ {
+  "id": "thin-lens",
+  "name": "薄透镜成像",
+  "domains": [
+   "physics",
+   "optics"
+  ],
+  "semantics": "物距、像距、焦距满足 1/f = 1/u + 1/v；主光线作图",
+  "encodings": [
+   "透镜",
+   "主光轴",
+   "焦点",
+   "三条主光线"
+  ],
+  "geometry_constraints": [
+   "像的位置与大小由公式计算"
+  ],
+  "lod": {
+   "0": "透镜与光线",
+   "1": "主光线作图",
+   "2": "标 u、v、f"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "凹透镜",
+   "多透镜系统"
+  ],
+  "misrepresentations": [
+   "像的位置与公式不符"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲成像关系时",
+  "implementation": {
+   "glyphs": "glyphs.thin_lens(fig, x, y, w, h)"
+  },
+  "family": "physics"
+ },
+ {
+  "id": "spring-mass",
+  "name": "弹簧振子",
+  "domains": [
+   "physics"
+  ],
+  "semantics": "质量块、弹簧、固定壁：简谐振动",
+  "encodings": [
+   "锯齿 = 弹簧",
+   "方块 = 质量",
+   "斜线壁 = 固定端"
+  ],
+  "geometry_constraints": [],
+  "lod": {
+   "0": "示意",
+   "1": "带位移坐标",
+   "2": "带受力"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "阻尼（加阻尼器）",
+   "耦合振子"
+  ],
+  "misrepresentations": [],
+  "typical_layer": "illustrative",
+  "use_when": "讲振动模型时",
+  "implementation": {
+   "glyphs": "glyphs.spring_mass(fig, x, y, w, h)"
+  },
+  "family": "physics"
+ },
+ {
+  "id": "coordinate-frame",
+  "name": "三维坐标系",
+  "domains": [
+   "physics",
+   "vision",
+   "robotics"
+  ],
+  "semantics": "右手坐标系 x、y、z 轴",
+  "encodings": [
+   "三色箭头",
+   "轴名"
+  ],
+  "geometry_constraints": [
+   "右手系方向正确"
+  ],
+  "lod": {
+   "0": "三根线",
+   "1": "三色箭头",
+   "2": "标轴名与原点"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "相机坐标系",
+   "世界坐标系"
+  ],
+  "misrepresentations": [
+   "画成左手系"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲坐标约定或位姿时",
+  "implementation": {
+   "glyphs": "glyphs.coord_frame3d(fig, x, y, w, h)"
+  },
+  "family": "physics"
+ },
+ {
+  "id": "camera",
+  "name": "相机视锥",
+  "domains": [
+   "vision"
+  ],
+  "semantics": "相机中心、成像平面与视锥",
+  "encodings": [
+   "点 = 光心",
+   "梯形 = 视锥"
+  ],
+  "geometry_constraints": [
+   "视场角与焦距一致或注明示意"
+  ],
+  "lod": {
+   "0": "一个锥",
+   "1": "带成像平面",
+   "2": "标 f 与视场角"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "多视角",
+   "立体相机"
+  ],
+  "misrepresentations": [],
+  "typical_layer": "structural",
+  "use_when": "讲多视角几何或渲染时",
+  "implementation": {
+   "glyphs": "glyphs.camera_frustum(fig, x, y, w, h)"
+  },
+  "family": "physics"
+ },
+ {
+  "id": "point-cloud",
+  "name": "点云",
+  "domains": [
+   "vision",
+   "3d"
+  ],
+  "semantics": "三维点集（物体表面采样）",
+  "encodings": [
+   "点 = 三维点",
+   "深浅 = 深度"
+  ],
+  "geometry_constraints": [
+   "投影方式统一"
+  ],
+  "lod": {
+   "0": "一团点",
+   "1": "有形状的点集",
+   "2": "按深度着色"
+  },
+  "permitted_abstractions": [
+   "点数抽样"
+  ],
+  "variants": [
+   "LiDAR 扫描",
+   "带法向"
+  ],
+  "misrepresentations": [
+   "深度着色无说明"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲三维数据时",
+  "implementation": {
+   "glyphs": "glyphs.point_cloud3d(fig, x, y, w, h)"
+  },
+  "family": "physics"
+ },
+ {
+  "id": "field-lines",
+  "name": "电场线（偶极子）",
+  "domains": [
+   "physics"
+  ],
+  "semantics": "偶极子电场线由场方程积分得到",
+  "encodings": [
+   "线 = 场线",
+   "红蓝点 = 正负电荷"
+  ],
+  "geometry_constraints": [
+   "线由数值积分计算",
+   "起止于电荷"
+  ],
+  "lod": {
+   "0": "几条弧",
+   "1": "积分场线",
+   "2": "加等势线"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "单电荷",
+   "平行板"
+  ],
+  "misrepresentations": [
+   "场线相交"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲场的空间结构时",
+  "implementation": {
+   "glyphs": "glyphs.dipole_field(fig, x, y, w, h)"
+  },
+  "family": "physics"
+ },
+ {
+  "id": "refraction",
+  "name": "折射（斯涅尔定律）",
+  "domains": [
+   "physics",
+   "optics"
+  ],
+  "semantics": "n₁ sinθ₁ = n₂ sinθ₂；入射、反射、折射光线与法线",
+  "encodings": [
+   "底色 = 介质",
+   "虚线 = 法线",
+   "箭头 = 光线"
+  ],
+  "geometry_constraints": [
+   "θ₂ 由定律计算",
+   "反射角 = 入射角"
+  ],
+  "lod": {
+   "0": "两条光线",
+   "1": "带法线与反射",
+   "2": "标角度与折射率"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "全反射",
+   "渐变折射率"
+  ],
+  "misrepresentations": [
+   "折射方向与折射率大小矛盾"
+  ],
+  "typical_layer": "exact",
+  "use_when": "光学或波传播的界面现象",
+  "implementation": {
+   "glyphs": "glyphs.snell_refraction(fig, x, y, w, h)"
+  },
+  "family": "physics"
+ },
+ {
+  "id": "double-slit",
+  "name": "双缝干涉强度",
+  "domains": [
+   "physics"
+  ],
+  "semantics": "I(θ) ∝ cos²(πd sinθ/λ)·sinc²(πa sinθ/λ)：干涉条纹受单缝衍射包络调制",
+  "encodings": [
+   "屏 + 双缝",
+   "曲线 = 强度"
+  ],
+  "geometry_constraints": [
+   "强度由公式计算",
+   "d/a 比值决定包络内条纹数"
+  ],
+  "lod": {
+   "0": "一条曲线",
+   "1": "计算的强度",
+   "2": "标包络与条纹间距"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "单缝",
+   "光栅"
+  ],
+  "misrepresentations": [
+   "条纹间距与 d 不对应"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲干涉或衍射时",
+  "implementation": {
+   "glyphs": "glyphs.double_slit(fig, x, y, w, h)"
+  },
+  "family": "physics"
+ },
+ {
+  "id": "em-wave",
+  "name": "电磁平面波",
+  "domains": [
+   "physics"
+  ],
+  "semantics": "E 与 B 同相、相互垂直且都垂直传播方向",
+  "encodings": [
+   "两条正交正弦",
+   "轴 = 传播方向"
+  ],
+  "geometry_constraints": [
+   "E⊥B⊥k",
+   "同相"
+  ],
+  "lod": {
+   "0": "两条正弦",
+   "1": "斜投影",
+   "2": "标 E、B、k 与 λ"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "圆偏振",
+   "驻波"
+  ],
+  "misrepresentations": [
+   "E 与 B 画成反相或平行"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲偏振或波的结构时",
+  "implementation": {
+   "glyphs": "glyphs.em_wave(fig, x, y, w, h)"
+  },
+  "family": "physics"
+ },
+ {
+  "id": "pendulum",
+  "name": "单摆",
+  "domains": [
+   "physics"
+  ],
+  "semantics": "支点、摆杆、摆球、重力与回复力",
+  "encodings": [
+   "摆杆角 θ",
+   "箭头 = 力"
+  ],
+  "geometry_constraints": [
+   "力的方向正确（重力竖直、回复力切向）"
+  ],
+  "lod": {
+   "0": "简笔",
+   "1": "带力",
+   "2": "标 θ、L、m、g"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "复摆",
+   "双摆"
+  ],
+  "misrepresentations": [
+   "回复力方向不切向"
+  ],
+  "typical_layer": "structural",
+  "use_when": "力学模型",
+  "implementation": {
+   "glyphs": "glyphs.pendulum(fig, x, y, w, h)"
+  },
+  "family": "physics"
+ },
+ {
+  "id": "energy-levels",
+  "name": "能级图",
+  "domains": [
+   "physics",
+   "chemistry"
+  ],
+  "semantics": "分立能级与跃迁；间距按 E_n ∝ −1/n² 计算",
+  "encodings": [
+   "横线 = 能级",
+   "竖箭头 = 跃迁"
+  ],
+  "geometry_constraints": [
+   "能级间距由公式计算或标示意"
+  ],
+  "lod": {
+   "0": "几条线",
+   "1": "带跃迁",
+   "2": "标能量与谱线"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "分子振动能级",
+   "Jablonski 图"
+  ],
+  "misrepresentations": [
+   "间距等距却声称是氢原子"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲跃迁或谱线时",
+  "implementation": {
+   "glyphs": "glyphs.energy_levels(fig, x, y, w, h)"
+  },
+  "family": "physics"
+ },
+ {
+  "id": "quantum-well",
+  "name": "无限深势阱",
+  "domains": [
+   "physics"
+  ],
+  "semantics": "E_n ∝ n²，ψ_n = sin(nπx/L) 画在各自能级上",
+  "encodings": [
+   "竖墙 = 势阱",
+   "虚线 = 能级",
+   "曲线 = 波函数"
+  ],
+  "geometry_constraints": [
+   "节点数 = n − 1",
+   "能级比 1:4:9"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号 / 形状 + 必要标签",
+   "2": "加数值、定义或与正文对应的标注"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "有限深势阱",
+   "谐振子"
+  ],
+  "misrepresentations": [
+   "节点数与 n 不符"
+  ],
+  "typical_layer": "exact",
+  "use_when": "量子力学基础示意",
+  "implementation": {
+   "glyphs": "glyphs.quantum_well(fig, x, y, w, h)"
+  },
+  "family": "physics"
+ },
+ {
+  "id": "bloch-sphere",
+  "name": "布洛赫球",
+  "domains": [
+   "physics",
+   "quantum"
+  ],
+  "semantics": "单量子比特态 (θ, φ)：|0⟩ 北极、|1⟩ 南极",
+  "encodings": [
+   "球 + 赤道",
+   "箭头 = 态矢量"
+  ],
+  "geometry_constraints": [
+   "长度 = 1（纯态）",
+   "投影虚线"
+  ],
+  "lod": {
+   "0": "球 + 箭头",
+   "1": "带投影",
+   "2": "标 θ、φ 与轴"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "混合态（缩短）",
+   "门操作轨迹"
+  ],
+  "misrepresentations": [
+   "纯态矢量不在球面上"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲量子态或门操作时",
+  "implementation": {
+   "glyphs": "glyphs.bloch_sphere(fig, x, y, w, h)"
+  },
+  "family": "physics"
+ },
+ {
+  "id": "quantum-circuit",
+  "name": "量子线路",
+  "domains": [
+   "physics",
+   "quantum"
+  ],
+  "semantics": "量子比特线、单比特门、受控门与测量（示例：Bell 态制备）",
+  "encodings": [
+   "横线 = 量子比特",
+   "方块 = 门",
+   "● ⊕ = CNOT",
+   "表盘 = 测量"
+  ],
+  "geometry_constraints": [
+   "时间从左到右",
+   "控制点与目标对齐"
+  ],
+  "lod": {
+   "0": "几条线",
+   "1": "标准门符号",
+   "2": "标门参数与测量基"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "参数化线路",
+   "纠错线路"
+  ],
+  "misrepresentations": [
+   "CNOT 控制与目标画反"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲量子算法时",
+  "implementation": {
+   "glyphs": "glyphs.quantum_circuit(fig, x, y, w, h)"
+  },
+  "family": "physics"
+ },
+ {
+  "id": "lattice",
+  "name": "二维晶格",
+  "domains": [
+   "physics",
+   "materials"
+  ],
+  "semantics": "Bravais 晶格、原胞与基矢 a、b",
+  "encodings": [
+   "点 = 格点",
+   "平行四边形 = 原胞",
+   "箭头 = 基矢"
+  ],
+  "geometry_constraints": [
+   "格点由基矢生成"
+  ],
+  "lod": {
+   "0": "点阵",
+   "1": "带原胞",
+   "2": "标基矢与角度"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "蜂窝",
+   "倒格子"
+  ],
+  "misrepresentations": [
+   "原胞面积与基矢不符"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲晶体结构或周期性时",
+  "implementation": {
+   "glyphs": "glyphs.lattice(fig, x, y, w, h)"
+  },
+  "family": "physics"
+ },
+ {
+  "id": "feynman",
+  "name": "费曼图",
+  "domains": [
+   "physics"
+  ],
+  "semantics": "粒子相互作用的微扰项：费米子线（带电荷流箭头）、光子传播子、顶点",
+  "encodings": [
+   "直线 + 箭头 = 费米子",
+   "波浪线 = 光子",
+   "点 = 顶点"
+  ],
+  "geometry_constraints": [
+   "电荷流箭头连续",
+   "顶点守恒"
+  ],
+  "lod": {
+   "0": "一个图",
+   "1": "标准线型",
+   "2": "标粒子名与动量"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "圈图",
+   "胶子交换"
+  ],
+  "misrepresentations": [
+   "费米子箭头不连续"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲散射过程时",
+  "implementation": {
+   "glyphs": "glyphs.feynman(fig, x, y, w, h)",
+   "reference": "线型约定同 tikz-feynman"
+  },
+  "family": "physics"
+ },
+ {
+  "id": "propagators",
+  "name": "费曼图线型",
+  "domains": [
+   "physics"
+  ],
+  "semantics": "费米子（箭头）、光子（波浪）、胶子（卷曲）、标量（虚线）、鬼场（点线）",
+  "encodings": [
+   "五种线型"
+  ],
+  "geometry_constraints": [
+   "与 tikz-feynman 约定一致"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "五种线型",
+   "2": "加数值、定义或与正文对应的标注"
+  },
+  "permitted_abstractions": [],
+  "variants": [],
+  "misrepresentations": [
+   "线型与粒子类型不符"
+  ],
+  "typical_layer": "structural",
+  "use_when": "作为线型图例",
+  "implementation": {
+   "glyphs": "glyphs.propagators(fig, x, y, w, h)",
+   "reference": "线型约定同 tikz-feynman"
+  },
+  "family": "physics"
+ },
+ {
+  "id": "band-diagram",
+  "name": "能带图",
+  "domains": [
+   "physics",
+   "materials"
+  ],
+  "semantics": "价带、导带、禁带宽度 E_g 与费米能级",
+  "encodings": [
+   "深色 = 价带",
+   "浅色 = 导带",
+   "虚线 = E_F",
+   "双箭头 = E_g"
+  ],
+  "geometry_constraints": [
+   "E_F 位置与掺杂类型一致"
+  ],
+  "lod": {
+   "0": "两带",
+   "1": "带 E_F",
+   "2": "标 E_g 数值"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "pn 结能带弯曲",
+   "金属"
+  ],
+  "misrepresentations": [
+   "n 型却把 E_F 画在价带附近"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲半导体或器件物理时",
+  "implementation": {
+   "glyphs": "glyphs.band_diagram(fig, x, y, w, h)"
+  },
+  "family": "physics"
+ },
+ {
+  "id": "molecule",
+  "name": "分子球棍模型",
+  "domains": [
+   "chemistry"
+  ],
+  "semantics": "原子与化学键（苯环示例）",
+  "encodings": [
+   "球 = 原子",
+   "棍 = 键",
+   "双线 = 双键"
+  ],
+  "geometry_constraints": [
+   "键角与几何近似正确"
+  ],
+  "lod": {
+   "0": "骨架线",
+   "1": "球棍",
+   "2": "按元素着色与键长"
+  },
+  "permitted_abstractions": [
+   "氢原子省略"
+  ],
+  "variants": [
+   "骨架式",
+   "空间填充"
+  ],
+  "misrepresentations": [
+   "键数与价态不符"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲分子结构时",
+  "implementation": {
+   "glyphs": "glyphs.molecule_ballstick(fig, x, y, w, h)",
+   "reference": "生物素材可换用 Bioicons / SBOL Visual（assets.py）"
+  },
+  "family": "chembio"
+ },
+ {
+  "id": "dna",
+  "name": "DNA 双螺旋",
+  "domains": [
+   "biology"
+  ],
+  "semantics": "两条反向平行链与碱基对",
+  "encodings": [
+   "两条正弦链",
+   "横线 = 碱基对"
+  ],
+  "geometry_constraints": [
+   "螺距约 10.5 bp/圈（示意时注明）"
+  ],
+  "lod": {
+   "0": "两条曲线",
+   "1": "带碱基对",
+   "2": "标 5′/3′ 与大沟小沟"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "单链",
+   "甲基化标记"
+  ],
+  "misrepresentations": [
+   "两链同向"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲分子生物学背景时",
+  "implementation": {
+   "glyphs": "glyphs.dna_helix(fig, x, y, w, h)",
+   "reference": "生物素材可换用 Bioicons / SBOL Visual（assets.py）"
+  },
+  "family": "chembio"
+ },
+ {
+  "id": "cell",
+  "name": "细胞示意",
+  "domains": [
+   "biology"
+  ],
+  "semantics": "真核细胞：膜、细胞核、细胞器",
+  "encodings": [
+   "椭圆 = 细胞",
+   "圆 = 核",
+   "小椭圆 = 细胞器"
+  ],
+  "geometry_constraints": [
+   "细胞器不与核重叠"
+  ],
+  "lod": {
+   "0": "一个椭圆",
+   "1": "带核与细胞器",
+   "2": "按需要换成 Bioicons 素材"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "原核",
+   "特定细胞类型"
+  ],
+  "misrepresentations": [
+   "把示意比例当真实比例"
+  ],
+  "typical_layer": "illustrative",
+  "use_when": "需要指出'在细胞里'时",
+  "implementation": {
+   "glyphs": "glyphs.cell_schematic(fig, x, y, w, h)",
+   "reference": "生物素材可换用 Bioicons / SBOL Visual（assets.py）"
+  },
+  "family": "chembio"
+ },
+ {
+  "id": "genetic-parts",
+  "name": "基因元件（SBOL）",
+  "domains": [
+   "biology",
+   "synbio"
+  ],
+  "semantics": "启动子、RBS、编码区、终止子沿 DNA 排布",
+  "encodings": [
+   "SBOL Visual 标准符号"
+  ],
+  "geometry_constraints": [
+   "方向与读框一致"
+  ],
+  "lod": {
+   "0": "一行符号",
+   "1": "标准 SBOL",
+   "2": "标元件名"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "多顺反子",
+   "反向链"
+  ],
+  "misrepresentations": [
+   "自创非标准符号"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲基因线路设计时",
+  "implementation": {
+   "glyphs": "glyphs.genetic_parts(fig, x, y, w, h)",
+   "reference": "SBOL Visual 3 字形（CC BY 4.0）；也可用 assets.py 导入官方 SVG"
+  },
+  "family": "chembio"
+ },
+ {
+  "id": "neuron-bio",
+  "name": "生物神经元",
+  "domains": [
+   "neuroscience"
+  ],
+  "semantics": "树突、胞体、轴突与终末",
+  "encodings": [
+   "形态示意"
+  ],
+  "geometry_constraints": [
+   "方向：树突→胞体→轴突"
+  ],
+  "lod": {
+   "0": "简笔",
+   "1": "形态示意",
+   "2": "换成 SciDraw / Bioicons 素材"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "锥体细胞",
+   "中间神经元"
+  ],
+  "misrepresentations": [],
+  "typical_layer": "illustrative",
+  "use_when": "需要指出生物神经元时",
+  "implementation": {
+   "glyphs": "glyphs.neuron_bio(fig, x, y, w, h)",
+   "reference": "生物素材可换用 Bioicons / SBOL Visual（assets.py）"
+  },
+  "family": "chembio"
+ },
+ {
+  "id": "reaction-profile",
+  "name": "反应能量剖面",
+  "domains": [
+   "chemistry"
+  ],
+  "semantics": "反应坐标上的能量：活化能峰与 ΔH；催化路径降低峰但 ΔH 不变",
+  "encodings": [
+   "实线 = 未催化",
+   "虚线 = 催化"
+  ],
+  "geometry_constraints": [
+   "两条路径起点终点相同"
+  ],
+  "lod": {
+   "0": "一条曲线",
+   "1": "两条路径",
+   "2": "标 Ea 与 ΔH"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "多步反应（中间体）"
+  ],
+  "misrepresentations": [
+   "催化改变了 ΔH"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲动力学或催化机理时",
+  "implementation": {
+   "glyphs": "glyphs.reaction_profile(fig, x, y, w, h)",
+   "reference": "生物素材可换用 Bioicons / SBOL Visual（assets.py）"
+  },
+  "family": "chembio"
+ },
+ {
+  "id": "orbitals",
+  "name": "原子轨道",
+  "domains": [
+   "chemistry",
+   "physics"
+  ],
+  "semantics": "s 轨道（球）与 p 轨道（两瓣相位相反）",
+  "encodings": [
+   "形状 = 轨道",
+   "颜色 = 波函数符号"
+  ],
+  "geometry_constraints": [
+   "两瓣颜色相反（相位）"
+  ],
+  "lod": {
+   "0": "简形",
+   "1": "按相位着色",
+   "2": "等值面示意"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "d 轨道",
+   "杂化轨道"
+  ],
+  "misrepresentations": [
+   "p 轨道两瓣同色"
+  ],
+  "typical_layer": "illustrative",
+  "use_when": "讲成键或对称性时",
+  "implementation": {
+   "glyphs": "glyphs.orbitals(fig, x, y, w, h)",
+   "reference": "生物素材可换用 Bioicons / SBOL Visual（assets.py）"
+  },
+  "family": "chembio"
+ },
+ {
+  "id": "equilibrium",
+  "name": "可逆反应箭头",
+  "domains": [
+   "chemistry"
+  ],
+  "semantics": "⇌：正反应与逆反应；箭头长度可示意平衡偏向",
+  "encodings": [
+   "双半箭头"
+  ],
+  "geometry_constraints": [
+   "长短不同时需说明含义"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "标 K 或速率常数"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "不可逆箭头",
+   "共振箭头 ↔"
+  ],
+  "misrepresentations": [
+   "用 ↔ 表示平衡（错）"
+  ],
+  "typical_layer": "structural",
+  "use_when": "反应式",
+  "implementation": {
+   "glyphs": "glyphs.equilibrium(fig, x, y, w, h)",
+   "reference": "生物素材可换用 Bioicons / SBOL Visual（assets.py）"
+  },
+  "family": "chembio"
+ },
+ {
+  "id": "titration",
+  "name": "滴定曲线",
+  "domains": [
+   "chemistry"
+  ],
+  "semantics": "强酸被强碱滴定的 pH 曲线；等当点突跃",
+  "encodings": [
+   "曲线 = pH",
+   "虚线 = 等当点"
+  ],
+  "geometry_constraints": [
+   "由电荷平衡计算"
+  ],
+  "lod": {
+   "0": "一条曲线",
+   "1": "计算的曲线",
+   "2": "标等当点与指示剂范围"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "弱酸滴定（缓冲区）"
+  ],
+  "misrepresentations": [
+   "突跃位置与浓度不符"
+  ],
+  "typical_layer": "exact",
+  "use_when": "分析化学",
+  "implementation": {
+   "glyphs": "glyphs.titration_curve(fig, x, y, w, h)",
+   "reference": "生物素材可换用 Bioicons / SBOL Visual（assets.py）"
+  },
+  "family": "chembio"
+ },
+ {
+  "id": "dose-response",
+  "name": "剂量-效应曲线",
+  "domains": [
+   "pharmacology",
+   "bio"
+  ],
+  "semantics": "Hill 方程：效应对 log 剂量的 S 形曲线，EC50 处半最大效应",
+  "encodings": [
+   "曲线 = 拟合",
+   "虚线 = EC50"
+  ],
+  "geometry_constraints": [
+   "横轴为 log 剂量",
+   "由 Hill 方程计算或拟合"
+  ],
+  "lod": {
+   "0": "一条 S 曲线",
+   "1": "两药对比",
+   "2": "标 EC50 与 Hill 系数"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "抑制曲线 IC50"
+  ],
+  "misrepresentations": [
+   "横轴线性却画 S 形"
+  ],
+  "typical_layer": "exact",
+  "use_when": "药理或敏感性比较",
+  "implementation": {
+   "glyphs": "glyphs.dose_response(fig, x, y, w, h)",
+   "reference": "生物素材可换用 Bioicons / SBOL Visual（assets.py）"
+  },
+  "family": "chembio"
+ },
+ {
+  "id": "phylogeny",
+  "name": "系统发育树",
+  "domains": [
+   "biology"
+  ],
+  "semantics": "物种或序列的进化关系；分支长度可代表时间或距离",
+  "encodings": [
+   "矩形分支",
+   "叶 = 类群"
+  ],
+  "geometry_constraints": [
+   "分支长度含义写明（是否按比例）"
+  ],
+  "lod": {
+   "0": "拓扑",
+   "1": "按比例分支",
+   "2": "加支持度与时间轴"
+  },
+  "permitted_abstractions": [
+   "类群折叠"
+  ],
+  "variants": [
+   "辐射树",
+   "无根树"
+  ],
+  "misrepresentations": [
+   "分支长度不按比例却暗示时间"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲进化关系或谱系时",
+  "implementation": {
+   "glyphs": "glyphs.phylogeny(fig, x, y, w, h)",
+   "reference": "生物素材可换用 Bioicons / SBOL Visual（assets.py）"
+  },
+  "family": "chembio"
+ },
+ {
+  "id": "membrane",
+  "name": "细胞膜与通道",
+  "domains": [
+   "biology"
+  ],
+  "semantics": "磷脂双层（头亲水、尾疏水）与跨膜通道及转运方向",
+  "encodings": [
+   "小圆 = 头",
+   "双线 = 尾",
+   "彩块 = 通道",
+   "箭头 = 转运"
+  ],
+  "geometry_constraints": [
+   "头朝外、尾朝内"
+  ],
+  "lod": {
+   "0": "双层",
+   "1": "带通道",
+   "2": "标离子与浓度梯度"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "载体蛋白",
+   "泵"
+  ],
+  "misrepresentations": [
+   "头尾方向画反"
+  ],
+  "typical_layer": "illustrative",
+  "use_when": "讲跨膜转运时",
+  "implementation": {
+   "glyphs": "glyphs.membrane(fig, x, y, w, h)",
+   "reference": "生物素材可换用 Bioicons / SBOL Visual（assets.py）"
+  },
+  "family": "chembio"
+ },
+ {
+  "id": "protein-cartoon",
+  "name": "蛋白二级结构卡通",
+  "domains": [
+   "biology"
+  ],
+  "semantics": "α 螺旋（螺旋带）、无规卷曲、β 折叠（宽箭头）",
+  "encodings": [
+   "螺旋",
+   "细线",
+   "宽箭头"
+  ],
+  "geometry_constraints": [
+   "β 箭头指向 C 端"
+  ],
+  "lod": {
+   "0": "简形",
+   "1": "标准卡通",
+   "2": "带残基编号"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "拓扑图",
+   "三维带状图"
+  ],
+  "misrepresentations": [
+   "β 箭头方向错"
+  ],
+  "typical_layer": "illustrative",
+  "use_when": "讲蛋白结构域时",
+  "implementation": {
+   "glyphs": "glyphs.protein_cartoon(fig, x, y, w, h)",
+   "reference": "生物素材可换用 Bioicons / SBOL Visual（assets.py）"
+  },
+  "family": "chembio"
+ },
+ {
+  "id": "gel",
+  "name": "凝胶电泳",
+  "domains": [
+   "biology"
+  ],
+  "semantics": "条带迁移距离 ∝ −log(片段长度)，左为分子量标准",
+  "encodings": [
+   "泳道",
+   "条带",
+   "梯带 = 标准"
+  ],
+  "geometry_constraints": [
+   "迁移按对数长度计算",
+   "梯带标长度"
+  ],
+  "lod": {
+   "0": "示意泳道",
+   "1": "计算迁移",
+   "2": "标条带长度"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "Western blot",
+   "SDS-PAGE"
+  ],
+  "misrepresentations": [
+   "迁移距离与长度不成对数关系"
+  ],
+  "typical_layer": "exact",
+  "use_when": "分子生物学实验结果示意",
+  "implementation": {
+   "glyphs": "glyphs.gel(fig, x, y, w, h)",
+   "reference": "生物素材可换用 Bioicons / SBOL Visual（assets.py）"
+  },
+  "family": "chembio"
+ },
+ {
+  "id": "sequence-logo",
+  "name": "序列 Logo",
+  "domains": [
+   "biology"
+  ],
+  "semantics": "每位置的信息量 2 − H（比特）与各碱基比例",
+  "encodings": [
+   "栈高 = 信息量",
+   "分段 = 碱基概率"
+  ],
+  "geometry_constraints": [
+   "由位置频率矩阵计算",
+   "字母或色块需图例"
+  ],
+  "lod": {
+   "0": "色块",
+   "1": "字母（字形缩放）",
+   "2": "标比特刻度"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "蛋白 Logo（20 种）"
+  ],
+  "misrepresentations": [
+   "栈高不是信息量"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲结合位点或保守性时",
+  "implementation": {
+   "glyphs": "glyphs.sequence_logo(fig, x, y, w, h)",
+   "reference": "生物素材可换用 Bioicons / SBOL Visual（assets.py）"
+  },
+  "family": "chembio"
+ },
+ {
+  "id": "survival-curve",
+  "name": "生存曲线（Kaplan–Meier）",
+  "domains": [
+   "medicine",
+   "stats"
+  ],
+  "semantics": "随时间的生存概率阶梯估计，竖线 = 删失",
+  "encodings": [
+   "阶梯线",
+   "竖刻度 = 删失",
+   "颜色 = 组"
+  ],
+  "geometry_constraints": [
+   "由数据估计",
+   "报告风险人数或 log-rank"
+  ],
+  "lod": {
+   "0": "一条阶梯",
+   "1": "两组对比",
+   "2": "加风险表与 CI"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "累积发病",
+   "竞争风险"
+  ],
+  "misrepresentations": [
+   "把删失当事件"
+  ],
+  "typical_layer": "exact",
+  "use_when": "临床或可靠性数据",
+  "implementation": {
+   "glyphs": "glyphs.survival_curve(fig, x, y, w, h)",
+   "reference": "生物素材可换用 Bioicons / SBOL Visual（assets.py）"
+  },
+  "family": "chembio"
+ },
+ {
+  "id": "well-plate",
+  "name": "多孔板",
+  "domains": [
+   "biology",
+   "chemistry"
+  ],
+  "semantics": "96 孔板布局；颜色 = 条件或读数",
+  "encodings": [
+   "圆 = 孔",
+   "深浅 = 值"
+  ],
+  "geometry_constraints": [
+   "行列数与板型一致（8×12）"
+  ],
+  "lod": {
+   "0": "布局",
+   "1": "按条件着色",
+   "2": "带读数色标"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "384 孔",
+   "微流控芯片"
+  ],
+  "misrepresentations": [
+   "行列数错误"
+  ],
+  "typical_layer": "structural",
+  "use_when": "实验设计或高通量结果",
+  "implementation": {
+   "glyphs": "glyphs.well_plate(fig, x, y, w, h)",
+   "reference": "生物素材可换用 Bioicons / SBOL Visual（assets.py）"
+  },
+  "family": "chembio"
+ },
+ {
+  "id": "plasmid",
+  "name": "质粒图谱",
+  "domains": [
+   "biology",
+   "synbio"
+  ],
+  "semantics": "环状序列上的功能元件（方向箭头弧）",
+  "encodings": [
+   "圆 = 骨架",
+   "弧箭头 = 元件"
+  ],
+  "geometry_constraints": [
+   "弧长 ∝ 序列长度",
+   "方向一致"
+  ],
+  "lod": {
+   "0": "环 + 弧",
+   "1": "按比例",
+   "2": "标元件名与位置"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "线性图谱"
+  ],
+  "misrepresentations": [
+   "弧长与长度不成比例"
+  ],
+  "typical_layer": "exact",
+  "use_when": "分子克隆设计",
+  "implementation": {
+   "glyphs": "glyphs.plasmid(fig, x, y, w, h)",
+   "reference": "SBOL Visual 3 字形（CC BY 4.0）；也可用 assets.py 导入官方 SVG"
+  },
+  "family": "chembio"
+ },
+ {
+  "id": "regulation-arrows",
+  "name": "调控关系符号（SBOL Visual）",
+  "domains": [
+   "biology",
+   "synbio"
+  ],
+  "semantics": "激活（空心头）、抑制（平头）、降解（∅）、过程（实心头）、控制（菱形）",
+  "encodings": [
+   "五种箭头头"
+  ],
+  "geometry_constraints": [
+   "同一图一种关系一种符号",
+   "在图注定义"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号",
+   "2": "加数值、定义或与正文对应的标注"
+  },
+  "permitted_abstractions": [],
+  "variants": [],
+  "misrepresentations": [
+   "抑制与激活符号混用"
+  ],
+  "typical_layer": "structural",
+  "use_when": "基因调控或信号通路",
+  "implementation": {
+   "glyphs": "glyphs.regulation_arrows(fig, x, y, w, h)",
+   "reference": "SBOL Visual 3 字形（CC BY 4.0）；也可用 assets.py 导入官方 SVG"
+  },
+  "family": "chembio"
+ },
+ {
+  "id": "memory-hierarchy",
+  "name": "存储层次",
+  "domains": [
+   "systems"
+  ],
+  "semantics": "越上越快越小：寄存器、缓存、HBM/DRAM、存储",
+  "encodings": [
+   "金字塔层 = 存储级",
+   "宽度 = 容量"
+  ],
+  "geometry_constraints": [
+   "顺序与真实层次一致",
+   "量级可标"
+  ],
+  "lod": {
+   "0": "金字塔",
+   "1": "带名称",
+   "2": "标容量与带宽"
+  },
+  "permitted_abstractions": [
+   "层数缩减"
+  ],
+  "variants": [
+   "GPU 存储层次",
+   "分布式存储"
+  ],
+  "misrepresentations": [
+   "层次顺序错"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲 IO 瓶颈或数据放置时",
+  "implementation": {
+   "glyphs": "glyphs.memory_hierarchy(fig, x, y, w, h)"
+  },
+  "family": "systems"
+ },
+ {
+  "id": "pipeline-parallel",
+  "name": "流水线并行调度",
+  "domains": [
+   "systems",
+   "ml"
+  ],
+  "semantics": "各阶段按微批次执行前向、反向；空白 = 气泡",
+  "encodings": [
+   "行 = 阶段",
+   "列 = 时间",
+   "浅 = 前向",
+   "深 = 反向"
+  ],
+  "geometry_constraints": [
+   "调度符合所述算法（GPipe、1F1B）"
+  ],
+  "lod": {
+   "0": "格子图",
+   "1": "按算法排布",
+   "2": "标气泡比例"
+  },
+  "permitted_abstractions": [
+   "阶段数缩减"
+  ],
+  "variants": [
+   "1F1B",
+   "交错调度"
+  ],
+  "misrepresentations": [
+   "反向顺序画错"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲并行效率或气泡时",
+  "implementation": {
+   "glyphs": "glyphs.pipeline_parallel(fig, x, y, w, h)"
+  },
+  "family": "systems"
+ },
+ {
+  "id": "ring-allreduce",
+  "name": "环形 All-Reduce",
+  "domains": [
+   "systems",
+   "ml"
+  ],
+  "semantics": "设备成环，分块逐跳归约与广播",
+  "encodings": [
+   "方块 = 设备",
+   "箭头 = 单向链路"
+  ],
+  "geometry_constraints": [
+   "每个设备只与相邻设备通信"
+  ],
+  "lod": {
+   "0": "环",
+   "1": "带方向",
+   "2": "标分块与步数"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "树形",
+   "分层 all-reduce"
+  ],
+  "misrepresentations": [
+   "画成全连接"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲分布式通信模式时",
+  "implementation": {
+   "glyphs": "glyphs.network_topology(fig, x, y, w, h, kind='ring')"
+  },
+  "family": "systems"
+ },
+ {
+  "id": "parameter-server",
+  "name": "参数服务器",
+  "domains": [
+   "systems",
+   "ml"
+  ],
+  "semantics": "工作节点与中心服务器的星形通信",
+  "encodings": [
+   "中心 = 服务器",
+   "外圈 = 工作节点"
+  ],
+  "geometry_constraints": [
+   "边只连中心"
+  ],
+  "lod": {
+   "0": "星形",
+   "1": "带方向",
+   "2": "标推送 / 拉取"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "多服务器分片"
+  ],
+  "misrepresentations": [
+   "工作节点互连"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲集中式通信时",
+  "implementation": {
+   "glyphs": "glyphs.network_topology(fig, x, y, w, h, kind='star')"
+  },
+  "family": "systems"
+ },
+ {
+  "id": "queue",
+  "name": "队列（FIFO）",
+  "domains": [
+   "systems"
+  ],
+  "semantics": "入队、出队与占用槽位",
+  "encodings": [
+   "格子 = 槽位",
+   "实心 = 已占",
+   "箭头 = 进出方向"
+  ],
+  "geometry_constraints": [
+   "方向一致（先进先出）"
+  ],
+  "lod": {
+   "0": "一排格子",
+   "1": "带进出箭头",
+   "2": "标长度与到达率"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "优先队列",
+   "环形缓冲"
+  ],
+  "misrepresentations": [
+   "出入方向矛盾"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲排队、缓冲或调度时",
+  "implementation": {
+   "glyphs": "glyphs.queue_fifo(fig, x, y, w, h)"
+  },
+  "family": "systems"
+ },
+ {
+  "id": "database",
+  "name": "数据库 / 数据集",
+  "domains": [
+   "systems",
+   "ml"
+  ],
+  "semantics": "持久存储（数据集、数据库、KV 存储）",
+  "encodings": [
+   "圆柱"
+  ],
+  "geometry_constraints": [
+   "同一图中同一种存储用同一图形"
+  ],
+  "lod": {
+   "0": "圆柱",
+   "1": "带名称",
+   "2": "带规模"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "多副本",
+   "分片"
+  ],
+  "misrepresentations": [
+   "用圆柱表示非存储对象"
+  ],
+  "typical_layer": "structural",
+  "use_when": "指出数据来源或存放位置时",
+  "implementation": {
+   "glyphs": "glyphs.database(fig, x, y, w, h)"
+  },
+  "family": "systems"
+ },
+ {
+  "id": "processor",
+  "name": "处理器 / 加速器",
+  "domains": [
+   "systems"
+  ],
+  "semantics": "芯片封装与计算单元阵列（GPU SM、CPU 核）",
+  "encodings": [
+   "方框 + 引脚",
+   "网格 = 计算单元"
+  ],
+  "geometry_constraints": [
+   "单元数与硬件一致或注明示意"
+  ],
+  "lod": {
+   "0": "芯片轮廓",
+   "1": "带单元网格",
+   "2": "标型号与单元数"
+  },
+  "permitted_abstractions": [
+   "单元数示意"
+  ],
+  "variants": [
+   "多卡",
+   "片上网络"
+  ],
+  "misrepresentations": [],
+  "typical_layer": "illustrative",
+  "use_when": "指出计算发生在哪类硬件上时",
+  "implementation": {
+   "glyphs": "glyphs.processor(fig, x, y, w, h)"
+  },
+  "family": "systems"
+ },
+ {
+  "id": "matrix-tiling",
+  "name": "矩阵分块乘法",
+  "domains": [
+   "systems",
+   "ml"
+  ],
+  "semantics": "C 的一个块累加 A 的行面板 × B 的列面板",
+  "encodings": [
+   "三矩阵",
+   "行面板",
+   "列面板",
+   "C 块"
+  ],
+  "geometry_constraints": [
+   "面板与块的下标一致"
+  ],
+  "lod": {
+   "0": "三方框",
+   "1": "高亮面板与块",
+   "2": "标块大小与访存"
+  },
+  "permitted_abstractions": [
+   "块数缩减"
+  ],
+  "variants": [
+   "FlashAttention 分块",
+   "双缓冲"
+  ],
+  "misrepresentations": [
+   "面板与块不对应"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲 GPU kernel 或访存优化时",
+  "implementation": {
+   "glyphs": "glyphs.matrix_tiling(fig, x, y, w, h)"
+  },
+  "family": "systems"
+ },
+ {
+  "id": "sequence-diagram",
+  "name": "时序交互图",
+  "domains": [
+   "systems"
+  ],
+  "semantics": "参与者生命线与按时间顺序的消息",
+  "encodings": [
+   "顶框 = 参与者",
+   "竖虚线 = 生命线",
+   "横箭头 = 消息",
+   "虚线 = 返回"
+  ],
+  "geometry_constraints": [
+   "时间自上而下"
+  ],
+  "lod": {
+   "0": "几条线",
+   "1": "带消息",
+   "2": "标消息名与延迟"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "异步消息",
+   "并行片段"
+  ],
+  "misrepresentations": [
+   "消息顺序与协议不符"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲协议或系统交互时",
+  "implementation": {
+   "glyphs": "glyphs.sequence_diagram(fig, x, y, w, h)"
+  },
+  "family": "systems"
+ },
+ {
+  "id": "flowchart",
+  "name": "流程图",
+  "domains": [
+   "systems",
+   "methods"
+  ],
+  "semantics": "开始、处理、判断、分支与回路",
+  "encodings": [
+   "圆角框 = 起止",
+   "矩形 = 处理",
+   "菱形 = 判断"
+  ],
+  "geometry_constraints": [
+   "判断有两条出边并标是 / 否"
+  ],
+  "lod": {
+   "0": "几个框",
+   "1": "带判断分支",
+   "2": "标条件"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "泳道图"
+  ],
+  "misrepresentations": [
+   "判断只有一条出边"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲算法控制流时（复杂算法改用伪代码）",
+  "implementation": {
+   "glyphs": "glyphs.flowchart(fig, x, y, w, h)"
+  },
+  "family": "systems"
+ },
+ {
+  "id": "bit-field",
+  "name": "位字段布局",
+  "domains": [
+   "systems"
+  ],
+  "semantics": "字的位划分（如 IEEE-754 float32：符号 1 | 指数 8 | 尾数 23）",
+  "encodings": [
+   "宽度 ∝ 位数",
+   "颜色 = 字段"
+  ],
+  "geometry_constraints": [
+   "位数总和正确"
+  ],
+  "lod": {
+   "0": "一条",
+   "1": "分字段",
+   "2": "标位数与位序"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "bf16",
+   "int8 量化格式"
+  ],
+  "misrepresentations": [
+   "宽度与位数不成比例"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲数值格式或量化时",
+  "implementation": {
+   "glyphs": "glyphs.bit_field(fig, x, y, w, h)"
+  },
+  "family": "systems"
+ },
+ {
+  "id": "bounding-boxes",
+  "name": "目标检测框",
+  "domains": [
+   "vision"
+  ],
+  "semantics": "物体的外接框；预测与真值对比（IoU）",
+  "encodings": [
+   "实线框 = 预测",
+   "虚线框 = 真值",
+   "颜色 = 类别"
+  ],
+  "geometry_constraints": [
+   "框与物体对齐",
+   "IoU 可计算"
+  ],
+  "lod": {
+   "0": "几个框",
+   "1": "按类别着色",
+   "2": "标置信度与 IoU"
+  },
+  "permitted_abstractions": [
+   "示意场景（注明）"
+  ],
+  "variants": [
+   "旋转框",
+   "关键点"
+  ],
+  "misrepresentations": [
+   "颜色同时表示类别和置信度"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲检测任务或评价时",
+  "implementation": {
+   "glyphs": "glyphs.bounding_boxes(fig, x, y, w, h)"
+  },
+  "family": "vision"
+ },
+ {
+  "id": "segmentation-mask",
+  "name": "分割掩码",
+  "domains": [
+   "vision"
+  ],
+  "semantics": "逐像素类别标签，与原图并排或叠加",
+  "encodings": [
+   "色块 = 类别",
+   "网格 = 像素"
+  ],
+  "geometry_constraints": [
+   "类别颜色与图例一致"
+  ],
+  "lod": {
+   "0": "并排",
+   "1": "叠加半透明",
+   "2": "加边界误差"
+  },
+  "permitted_abstractions": [
+   "分辨率降低"
+  ],
+  "variants": [
+   "实例分割",
+   "全景分割"
+  ],
+  "misrepresentations": [
+   "掩码与原图不对齐"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲分割任务或输出时",
+  "implementation": {
+   "glyphs": "glyphs.segmentation_mask(fig, x, y, w, h)"
+  },
+  "family": "vision"
+ },
+ {
+  "id": "pinhole-projection",
+  "name": "针孔投影",
+  "domains": [
+   "vision"
+  ],
+  "semantics": "三维点经光心投影到像平面，x = fX/Z",
+  "encodings": [
+   "光心",
+   "像平面",
+   "投影线"
+  ],
+  "geometry_constraints": [
+   "相似三角形成立"
+  ],
+  "lod": {
+   "0": "一条线",
+   "1": "带像平面",
+   "2": "标 f、X、Z"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "正交投影",
+   "透视除法"
+  ],
+  "misrepresentations": [
+   "像点不在投影线上"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲相机模型时",
+  "implementation": {
+   "glyphs": "glyphs.pinhole_projection(fig, x, y, w, h)"
+  },
+  "family": "vision"
+ },
+ {
+  "id": "epipolar",
+  "name": "对极几何",
+  "domains": [
+   "vision"
+  ],
+  "semantics": "两相机、三维点、两像点、基线与对极平面",
+  "encodings": [
+   "三角形 = 对极平面",
+   "虚线 = 基线"
+  ],
+  "geometry_constraints": [
+   "两条投影线与基线共面"
+  ],
+  "lod": {
+   "0": "三角形",
+   "1": "带像平面",
+   "2": "标极点与对极线"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "校正后立体",
+   "多视图"
+  ],
+  "misrepresentations": [
+   "投影线不共面"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲双目或多视图几何时",
+  "implementation": {
+   "glyphs": "glyphs.epipolar(fig, x, y, w, h)"
+  },
+  "family": "vision"
+ },
+ {
+  "id": "optical-flow",
+  "name": "光流场",
+  "domains": [
+   "vision"
+  ],
+  "semantics": "每个像素的运动向量（示例为旋转加平移）",
+  "encodings": [
+   "箭头 = 运动",
+   "深浅 = 速度"
+  ],
+  "geometry_constraints": [
+   "向量由运动模型计算"
+  ],
+  "lod": {
+   "0": "稀疏箭头",
+   "1": "稠密箭头",
+   "2": "颜色轮编码"
+  },
+  "permitted_abstractions": [
+   "网格降采样"
+  ],
+  "variants": [
+   "场景流",
+   "稀疏光流"
+  ],
+  "misrepresentations": [
+   "箭头方向与运动不符"
+  ],
+  "typical_layer": "exact",
+  "use_when": "讲运动估计时",
+  "implementation": {
+   "glyphs": "glyphs.optical_flow(fig, x, y, w, h)"
+  },
+  "family": "vision"
+ },
+ {
+  "id": "image-pyramid",
+  "name": "图像金字塔",
+  "domains": [
+   "vision"
+  ],
+  "semantics": "逐级 1/2 分辨率的多尺度表示",
+  "encodings": [
+   "方块大小 = 分辨率",
+   "网格 = 像素"
+  ],
+  "geometry_constraints": [
+   "每级边长减半"
+  ],
+  "lod": {
+   "0": "几级方块",
+   "1": "带网格",
+   "2": "标倍率与特征通道"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "特征金字塔 FPN",
+   "拉普拉斯金字塔"
+  ],
+  "misrepresentations": [
+   "尺度比例不一致"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲多尺度处理时",
+  "implementation": {
+   "glyphs": "glyphs.image_pyramid(fig, x, y, w, h)"
+  },
+  "family": "vision"
+ },
+ {
+  "id": "tree-hierarchy",
+  "name": "树 / 层级",
+  "domains": [
+   "biology",
+   "cs"
+  ],
+  "semantics": "父子关系、谱系、分解",
+  "encodings": [
+   "节点 = 实体",
+   "连线 = 父子",
+   "深度 = 层级"
+  ],
+  "geometry_constraints": [
+   "层级对齐",
+   "布局不暗示不存在的距离（除非枝长有意义）"
+  ],
+  "lod": {
+   "0": "几层节点",
+   "1": "完整层级",
+   "2": "枝长按真实距离"
+  },
+  "permitted_abstractions": [
+   "折叠子树（标明）"
+  ],
+  "variants": [
+   "树状图",
+   "缩进列表"
+  ],
+  "misrepresentations": [
+   "枝长任意却被读成距离"
+  ],
+  "typical_layer": "structural",
+  "implementation": {
+   "raw_svg": "层级布局",
+   "glyphs": "glyphs.tree_layout(fig, x, y, w, h)"
+  },
+  "use_when": "层级或谱系是要讲的内容时",
+  "family": "structure"
+ },
+ {
+  "id": "dag",
+  "name": "有向无环图",
+  "domains": [
+   "cs",
+   "ml"
+  ],
+  "semantics": "计算图或依赖图：分层拓扑序",
+  "encodings": [
+   "节点",
+   "箭头 = 依赖"
+  ],
+  "geometry_constraints": [
+   "无环",
+   "按拓扑序分层"
+  ],
+  "lod": {
+   "0": "几个节点",
+   "1": "分层布局",
+   "2": "带标签与关键路径"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "计算图",
+   "任务依赖"
+  ],
+  "misrepresentations": [
+   "出现环"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲依赖或数据流时",
+  "implementation": {
+   "glyphs": "glyphs.dag_layers(fig, x, y, w, h)"
+  },
+  "family": "structure"
+ },
+ {
+  "id": "bipartite",
+  "name": "二部图",
+  "domains": [
+   "cs",
+   "ml"
+  ],
+  "semantics": "两类节点之间的连接（用户-物品、变量-因子）",
+  "encodings": [
+   "两列节点",
+   "形状 = 类别",
+   "边"
+  ],
+  "geometry_constraints": [
+   "同类节点之间无边"
+  ],
+  "lod": {
+   "0": "两列点",
+   "1": "带边",
+   "2": "带权重"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "因子图",
+   "匹配"
+  ],
+  "misrepresentations": [
+   "同类节点之间连边"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲两类对象的关系时",
+  "implementation": {
+   "glyphs": "glyphs.bipartite(fig, x, y, w, h)"
+  },
+  "family": "structure"
+ },
+ {
+  "id": "state-machine",
+  "name": "状态机",
+  "domains": [
+   "cs",
+   "systems"
+  ],
+  "semantics": "状态与转移；初始状态与自环",
+  "encodings": [
+   "圆 = 状态",
+   "箭头 = 转移"
+  ],
+  "geometry_constraints": [
+   "每个转移有标签（若有）"
+  ],
+  "lod": {
+   "0": "几个圆",
+   "1": "带转移",
+   "2": "标事件与概率"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "马尔可夫链",
+   "自动机"
+  ],
+  "misrepresentations": [
+   "漏掉初始状态"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲状态转移逻辑时",
+  "implementation": {
+   "glyphs": "glyphs.state_machine(fig, x, y, w, h)"
+  },
+  "family": "structure"
+ },
+ {
+  "id": "graph",
+  "name": "图结构（节点与边）",
+  "domains": [
+   "gnn",
+   "network-science",
+   "chemistry"
+  ],
+  "semantics": "实体及其连接；消息沿边传递；邻域",
+  "encodings": [
+   "点 = 节点",
+   "线 = 边",
+   "边上箭头 = 消息方向",
+   "着色范围 = 邻域 / 感受野"
+  ],
+  "geometry_constraints": [
+   "布局由真实图计算或固定种子",
+   "边不穿过无关节点"
+  ],
+  "lod": {
+   "0": "几个点和线",
+   "1": "中心节点与邻居、边上消息",
+   "2": "多层小倍数显示感受野扩大"
+  },
+  "permitted_abstractions": [
+   "只画子图（标明）"
+  ],
+  "variants": [
+   "无向",
+   "有向",
+   "带权"
+  ],
+  "misrepresentations": [
+   "凭空画边",
+   "布局暗示不存在的聚类"
+  ],
+  "typical_layer": "structural",
+  "implementation": {
+   "figkit": "graph(fig, pos, edges, ...)"
+  },
+  "use_when": "关系结构本身是要讲的内容时",
+  "family": "structure"
+ },
+ {
+  "id": "process-step",
+  "name": "过程步骤",
+  "domains": [
+   "any"
+  ],
+  "semantics": "一个过程的先后步骤；只有当步骤序列本身是贡献时才作主角",
+  "encodings": [
+   "位置 = 先后",
+   "箭头只表示一种含义"
+  ],
+  "geometry_constraints": [
+   "单一阅读方向"
+  ],
+  "lod": {
+   "0": "几个步骤名",
+   "1": "每步配对象的真实形态（而不是写着名字的框）",
+   "2": "步骤间的数据形状变化"
+  },
+  "permitted_abstractions": [
+   "合并次要步骤"
+  ],
+  "variants": [
+   "线性",
+   "循环"
+  ],
+  "misrepresentations": [
+   "把每个概念都装进框再用箭头串起来（框图对任何方法都成立）"
+  ],
+  "typical_layer": "structural",
+  "implementation": {
+   "figkit": "box + connect（最后的选择）"
+  },
+  "use_when": "过程本身是贡献时；否则优先用对象自己的形态",
+  "family": "structure"
+ },
+ {
+  "id": "arrow-kinds",
+  "name": "箭头语义",
+  "domains": [
+   "annotation"
+  ],
+  "semantics": "不同箭头表达不同关系：数据流、可选/训练时、变换、弱关联",
+  "encodings": [
+   "实线 = 数据流",
+   "虚线 = 训练时或可选",
+   "空心大箭头 = 变换",
+   "点线 = 弱关联"
+  ],
+  "geometry_constraints": [
+   "同一图中同一语义同一样式",
+   "每种样式在图注里定义"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号 / 形状 + 必要标签",
+   "2": "加数值、定义或与正文对应的标注"
+  },
+  "permitted_abstractions": [],
+  "variants": [],
+  "misrepresentations": [
+   "同一种箭头表达两种含义"
+  ],
+  "typical_layer": "structural",
+  "use_when": "图中出现多种关系时",
+  "implementation": {
+   "glyphs": "glyphs.arrow_kinds(fig, x, y, w, h)"
+  },
+  "family": "annotation"
+ },
+ {
+  "id": "callout",
+  "name": "引线标注",
+  "domains": [
+   "annotation"
+  ],
+  "semantics": "从对象上一点引向标签的折线",
+  "encodings": [
+   "圆点 = 指向点",
+   "折线 = 引线"
+  ],
+  "geometry_constraints": [
+   "引线不穿过其他对象",
+   "多条引线不交叉"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号 / 形状 + 必要标签",
+   "2": "加数值、定义或与正文对应的标注"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "直线引线",
+   "折线引线"
+  ],
+  "misrepresentations": [
+   "引线交叉或指错对象"
+  ],
+  "typical_layer": "structural",
+  "use_when": "需要在图上直接命名部件时",
+  "implementation": {
+   "glyphs": "glyphs.callout(fig, x, y, w, h)"
+  },
+  "family": "annotation"
+ },
+ {
+  "id": "zoom-inset",
+  "name": "局部放大",
+  "domains": [
+   "annotation"
+  ],
+  "semantics": "原图小框与放大视图的对应",
+  "encodings": [
+   "小框",
+   "放大框",
+   "连接线"
+  ],
+  "geometry_constraints": [
+   "放大倍数标注",
+   "放大内容与原区域一致"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号 / 形状 + 必要标签",
+   "2": "加数值、定义或与正文对应的标注"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "同图放大",
+   "单独面板"
+  ],
+  "misrepresentations": [
+   "放大框与原区域不对应"
+  ],
+  "typical_layer": "structural",
+  "use_when": "细节在出版尺寸下看不清时",
+  "implementation": {
+   "glyphs": "glyphs.zoom_inset(fig, x, y, w, h)"
+  },
+  "family": "annotation"
+ },
+ {
+  "id": "scale-bar",
+  "name": "比例尺",
+  "domains": [
+   "annotation",
+   "imaging"
+  ],
+  "semantics": "图像中长度的物理尺度",
+  "encodings": [
+   "粗线 + 数值"
+  ],
+  "geometry_constraints": [
+   "长度与像素尺度一致"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号 / 形状 + 必要标签",
+   "2": "加数值、定义或与正文对应的标注"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "横向",
+   "纵向"
+  ],
+  "misrepresentations": [
+   "比例尺与像素尺寸不符"
+  ],
+  "typical_layer": "exact",
+  "use_when": "任何显微、遥感或物理尺度图像",
+  "implementation": {
+   "glyphs": "glyphs.scale_bar(fig, x, y, w, h)"
+  },
+  "family": "annotation"
+ },
+ {
+  "id": "significance",
+  "name": "显著性标记",
+  "domains": [
+   "stats"
+  ],
+  "semantics": "两组之间的统计检验结果",
+  "encodings": [
+   "括号 + 星号或 p 值"
+  ],
+  "geometry_constraints": [
+   "检验方法和多重比较校正写进图注"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号 / 形状 + 必要标签",
+   "2": "加数值、定义或与正文对应的标注"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "星号",
+   "精确 p 值"
+  ],
+  "misrepresentations": [
+   "不说明检验方法",
+   "多重比较不校正"
+  ],
+  "typical_layer": "exact",
+  "use_when": "组间比较的统计结论要直接标在图上时",
+  "implementation": {
+   "glyphs": "glyphs.significance_bracket(fig, x, y, w, h)"
+  },
+  "family": "annotation"
+ },
+ {
+  "id": "axis-break",
+  "name": "轴截断",
+  "domains": [
+   "annotation",
+   "stats"
+  ],
+  "semantics": "坐标轴省略一段范围",
+  "encodings": [
+   "双斜线"
+  ],
+  "geometry_constraints": [
+   "截断位置明确",
+   "截断两侧刻度连续"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号 / 形状 + 必要标签",
+   "2": "加数值、定义或与正文对应的标注"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "纵轴截断",
+   "横轴截断"
+  ],
+  "misrepresentations": [
+   "截断隐瞒差异尺度"
+  ],
+  "typical_layer": "exact",
+  "use_when": "数据跨越悬殊又必须同图时（尽量改用对数轴）",
+  "implementation": {
+   "glyphs": "glyphs.axis_break(fig, x, y, w, h)"
+  },
+  "family": "annotation"
+ },
+ {
+  "id": "highlight-band",
+  "name": "高亮区间",
+  "domains": [
+   "annotation"
+  ],
+  "semantics": "在共享坐标上标出关注区间（干预、窗口）",
+  "encodings": [
+   "浅色带"
+  ],
+  "geometry_constraints": [
+   "带的范围与正文定义一致"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号 / 形状 + 必要标签",
+   "2": "加数值、定义或与正文对应的标注"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "竖带",
+   "横带"
+  ],
+  "misrepresentations": [
+   "高亮范围与定义不符"
+  ],
+  "typical_layer": "structural",
+  "use_when": "要让读者看某一段时",
+  "implementation": {
+   "glyphs": "glyphs.highlight_band(fig, x, y, w, h)"
+  },
+  "family": "annotation"
+ },
+ {
+  "id": "colorbar",
+  "name": "色标",
+  "domains": [
+   "annotation"
+  ],
+  "semantics": "连续色彩与数值的映射：顺序或发散（以中点为界）",
+  "encodings": [
+   "渐变条",
+   "刻度"
+  ],
+  "geometry_constraints": [
+   "中点有意义时用发散色",
+   "色标须标数值与单位"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "渐变条",
+   "2": "带刻度与单位"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "离散色标",
+   "对数色标"
+  ],
+  "misrepresentations": [
+   "发散色标中点不是有意义的值"
+  ],
+  "typical_layer": "exact",
+  "use_when": "任何用颜色编码数值的面板",
+  "implementation": {
+   "glyphs": "glyphs.colorbar(fig, x, y, w, h)"
+  },
+  "family": "annotation"
+ },
+ {
+  "id": "step-badges",
+  "name": "步骤编号徽章",
+  "domains": [
+   "annotation"
+  ],
+  "semantics": "把图中区域与图注或正文的步骤对应起来",
+  "encodings": [
+   "实心圆 + 数字"
+  ],
+  "geometry_constraints": [
+   "编号与正文步骤一一对应"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "编号徽章",
+   "2": "加数值、定义或与正文对应的标注"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "字母编号",
+   "罗马数字"
+  ],
+  "misrepresentations": [
+   "编号与正文顺序不一致"
+  ],
+  "typical_layer": "structural",
+  "use_when": "方法图需要与正文分步描述对应时",
+  "implementation": {
+   "glyphs": "glyphs.step_badges(fig, x, y, w, h)"
+  },
+  "family": "annotation"
+ },
+ {
+  "id": "ablation-cross",
+  "name": "消融移除标记",
+  "domains": [
+   "annotation"
+  ],
+  "semantics": "某组件在消融实验中被移除：虚线幽灵框加叉",
+  "encodings": [
+   "虚线框",
+   "叉"
+  ],
+  "geometry_constraints": [
+   "只标真正被移除的组件"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号 / 形状 + 必要标签",
+   "2": "加数值、定义或与正文对应的标注"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "灰化",
+   "删除线"
+  ],
+  "misrepresentations": [
+   "把'冻结'和'移除'用同一标记"
+  ],
+  "typical_layer": "structural",
+  "use_when": "消融示意或变体对比",
+  "implementation": {
+   "glyphs": "glyphs.ablation_cross(fig, x, y, w, h)"
+  },
+  "family": "annotation"
+ },
+ {
+  "id": "legend-keys",
+  "name": "图例样本",
+  "domains": [
+   "annotation"
+  ],
+  "semantics": "线型、虚线、标记、色块的图例样本",
+  "encodings": [
+   "样本 + 文字"
+  ],
+  "geometry_constraints": [
+   "图例顺序与数据顺序一致",
+   "能直接标注时不用图例"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号 / 形状 + 必要标签",
+   "2": "加数值、定义或与正文对应的标注"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "直接标注"
+  ],
+  "misrepresentations": [
+   "图例远离数据或顺序错乱"
+  ],
+  "typical_layer": "structural",
+  "use_when": "多种编码需要解释且无法直接标注时",
+  "implementation": {
+   "glyphs": "glyphs.legend_keys(fig, x, y, w, h)"
+  },
+  "family": "annotation"
+ },
+ {
+  "id": "before-after",
+  "name": "前后对比",
+  "domains": [
+   "annotation"
+  ],
+  "semantics": "状态变化：灰色'之前'到高亮'之后'",
+  "encodings": [
+   "灰 = 旧",
+   "彩 = 新",
+   "箭头 = 变化"
+  ],
+  "geometry_constraints": [
+   "之前之后用同一几何",
+   "只改变变化的属性"
+  ],
+  "lod": {
+   "0": "只有符号或轮廓",
+   "1": "标准符号 / 形状 + 必要标签",
+   "2": "加数值、定义或与正文对应的标注"
+  },
+  "permitted_abstractions": [],
+  "variants": [
+   "并列面板",
+   "叠加差异"
+  ],
+  "misrepresentations": [
+   "前后几何不同造成误读"
+  ],
+  "typical_layer": "structural",
+  "use_when": "讲方法改进或状态转换时",
+  "implementation": {
+   "glyphs": "glyphs.before_after(fig, x, y, w, h)"
+  },
+  "family": "annotation"
+ },
+ {
+  "id": "apparatus",
+  "name": "实验装置 / 物理对象",
+  "domains": [
+   "physics",
+   "biology",
+   "engineering"
+  ],
+  "semantics": "真实设备、样品、场景的样子",
+  "encodings": [
+   "造型 = 对象",
+   "标注 = 部件名"
+  ],
+  "geometry_constraints": [
+   "比例与真实一致或标明",
+   "部件关系正确"
+  ],
+  "lod": {
+   "0": "轮廓示意",
+   "1": "可辨认的造型",
+   "2": "细节造型（可用生成模块，混合构图）"
+  },
+  "permitted_abstractions": [
+   "简化细节"
+  ],
+  "variants": [
+   "线稿",
+   "混合构图模块"
+  ],
+  "misrepresentations": [
+   "生成模块里出现不存在的部件或文字"
+  ],
+  "typical_layer": "illustrative",
+  "implementation": {
+   "hybrid": "fig.image(...) + 矢量标注（principles.md 第 10 节）"
+  },
+  "use_when": "需要读者认出实物时",
+  "family": "annotation"
+ }
+]

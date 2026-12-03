@@ -87,9 +87,10 @@ class Wire:
 
 
 def _dash_kind(dash: str | None) -> str:
-    if not dash:
+    nums = _NUM.findall(dash or "")
+    if not nums or float(nums[0]) <= 0:  # None, "", "none", "0"
         return "solid"
-    first = float(re.split(r"[ ,]+", dash.strip())[0])
+    first = float(nums[0])
     return "dot" if first < 1.2 else "dash"
 
 
@@ -107,6 +108,16 @@ def _parse_transform(t: str | None):
             m = (1, 0, 0, 1, v[0], v[1] if len(v) > 1 else 0)
         elif name == "scale":
             m = (v[0], 0, 0, v[1] if len(v) > 1 else v[0], 0, 0)
+        elif name == "matrix" and len(v) == 6:
+            m = tuple(v)
+        elif name == "rotate" and v:
+            r = math.radians(v[0])
+            cs, sn = math.cos(r), math.sin(r)
+            px, py = (v[1], v[2]) if len(v) >= 3 else (0.0, 0.0)
+            m = (cs, sn, -sn, cs, px - cs * px + sn * py, py - sn * px - cs * py)
+        elif name in ("skewX", "skewY") and v:
+            t = math.tan(math.radians(v[0]))
+            m = (1, 0, t, 1, 0, 0) if name == "skewX" else (1, t, 0, 1, 0, 0)
         else:
             continue
         a, b, c, d, e, f = (a * m[0] + c * m[1], b * m[0] + d * m[1], a * m[2] + c * m[3], b * m[2] + d * m[3],
@@ -163,16 +174,27 @@ def _arc_points(x1, y1, rx, ry, phi, fa, fs, x2, y2, n=10):
 
 
 def _path_to_subpaths(d: str):
-    toks = re.findall(r"[MmLlHhVvQqCcAaZz]|" + _NUM.pattern, d)
+    toks = re.findall(r"[MmLlHhVvQqTtCcSsAaZz]|" + _NUM.pattern, d)
     subs, cur, closed = [], [], False
     i, cmd = 0, None
     x = y = sx = sy = 0.0
+    last_c = last_q = None  # previous cubic / quadratic control point, for S / T reflection
 
     def num():
         nonlocal i
         v = float(toks[i])
         i += 1
         return v
+
+    def flag():
+        """arc flags may be packed without separators ("a1 1 0 01 5 5"): take one 0/1 character"""
+        nonlocal i
+        t = toks[i]
+        if len(t) > 1 and t[0] in "01":
+            toks[i] = t[1:]
+            return int(t[0])
+        i += 1
+        return int(float(t))
     while i < len(toks):
         if re.match(r"[A-Za-z]", toks[i]):
             cmd = toks[i]
@@ -185,6 +207,10 @@ def _path_to_subpaths(d: str):
                 continue
         rel = cmd.islower()
         C = cmd.upper()
+        if C not in "CS":
+            last_c = None if C != "C" else last_c
+        if C not in "QT":
+            last_q = None
         if C == "M":
             if cur:
                 subs.append((cur, False))
@@ -201,18 +227,26 @@ def _path_to_subpaths(d: str):
         elif C == "V":
             y = y + num() if rel else num()
             cur.append((x, y))
-        elif C == "Q":
-            c1 = (x + num(), y + num()) if rel else (num(), num())
+        elif C in "QT":
+            if C == "Q":
+                c1 = (x + num(), y + num()) if rel else (num(), num())
+            else:
+                c1 = (2 * x - last_q[0], 2 * y - last_q[1]) if last_q else (x, y)
             e = (x + num(), y + num()) if rel else (num(), num())
+            last_q = c1
             for k in range(1, 7):
                 t = k / 6
                 cur.append(((1 - t) ** 2 * x + 2 * (1 - t) * t * c1[0] + t * t * e[0],
                             (1 - t) ** 2 * y + 2 * (1 - t) * t * c1[1] + t * t * e[1]))
             x, y = e
-        elif C == "C":
-            c1 = (x + num(), y + num()) if rel else (num(), num())
+        elif C in "CS":
+            if C == "C":
+                c1 = (x + num(), y + num()) if rel else (num(), num())
+            else:
+                c1 = (2 * x - last_c[0], 2 * y - last_c[1]) if last_c else (x, y)
             c2 = (x + num(), y + num()) if rel else (num(), num())
             e = (x + num(), y + num()) if rel else (num(), num())
+            last_c = c2
             for k in range(1, 9):
                 t = k / 8
                 mt = 1 - t
@@ -220,7 +254,8 @@ def _path_to_subpaths(d: str):
                             mt ** 3 * y + 3 * mt * mt * t * c1[1] + 3 * mt * t * t * c2[1] + t ** 3 * e[1]))
             x, y = e
         elif C == "A":
-            rx_, ry_, phi, fa, fs = num(), num(), num(), num(), num()
+            rx_, ry_, phi = num(), num(), num()
+            fa, fs = flag(), flag()
             e = (x + num(), y + num()) if rel else (num(), num())
             cur += _arc_points(x, y, rx_, ry_, phi, int(fa), int(fs), e[0], e[1])
             x, y = e

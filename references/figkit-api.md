@@ -18,6 +18,8 @@ from figkit import Figure, layer_stack, lora, zoom_cone, code_card, icon, badge,
   其他尺寸用 `width_in=`。
 - 字号角色 `fig.size`：`panel`（正文+1）、`title`、`label`（=正文）、`small`、`code`、`tiny`（=下限）。参数里写角色名，不写数字。
 - 调色板：`tol`（默认）、`okabe`、`mono`（单强调色）、`warm`；`Figure(..., a="#336699")` 覆盖单个强调色。
+  每个强调色有 `a`（线和边）、`a.fill`、`a.soft`、`a.dark`、`a.text` 五档。`a.text` 是同色相下对白底达到 4.5:1 的最浅加深，
+  小字号彩色文字用它（tol 的橙色 `b` 本身只有 2.9:1，`b.text` 为 4.6:1）；线和面仍用 `b`，两者读起来是同一种颜色。
 - 文字字体 `text_font`：默认 `"serif"`，全部标签用 Times New Roman（与论文正文一致）；Nature 预设默认 `"sans"`（Arial）。API 里 `fam="sans"` 表示"标签字体"，实际字体由各 `Figure` 实例的 `text_font` 决定；数学始终用衬线，`fam="mono"` 只给字面代码。不同 `Figure` 实例之间互不覆盖；独立调用 `text_width(..., text_font=...)` 默认为 `"serif"`，图内测量优先用 `fig.text_width(...)`。
 
 ## 节点
@@ -28,7 +30,8 @@ from figkit import Figure, layer_stack, lora, zoom_cone, code_card, icon, badge,
 | `fig.label(x, y, content)` | 无边框文字节点（可作为连线端点） |
 | `fig.panel(x, y, w, h, "(a)", "Title", note=)` | 面板框（容器）；`fig.frame_title_height()` 是标题占用的高度；面板高度可事后改 `panel.h = ...` |
 | `fig.op(cx, cy, "+", style=)` | 圆形算子（`+ × ⊕ ⊗`），端口在圆周上 |
-| `fig.text(x, y, content, *, size, color, bold, anchor, valign, fam)` | 自由文字；多行用 `\n` |
+| `fig.text(x, y, content, *, size, color, bold, anchor, valign, fam, halo, bg)` | 自由文字；多行用 `
+`。文字压在 raw 图形上（徽章、热图格）时用 `bg=` 告诉对比度检查真实底色，否则会按白底误报 |
 | `fig.image(x, y, w, h, path, *, border=None, rx=0.0, name="")` | 嵌入无字精细视觉子模块（PNG/JPG/WebP），返回可连接端口和可移动的 `Node`，印刷等效分辨率要求 ≥ 300 dpi |
 
 样式 `style`：`plain frozen panel ghost none`，强调 `a b c d`、浅色 `a-soft`、实心 `a!`，判定 `ok err ok-soft err-soft`。
@@ -41,7 +44,8 @@ Node 属性：`x y w h cx cy right bottom bbox`；方法 `port(side, frac)`（si
 `fig.connect(src, dst, *, src_side, dst_side, route, via, kind, color, label, label_at, label_side, src_frac, dst_frac, mid, snap, arrow, hop, bend)`
 
 - `src`/`dst`：节点、`node.port("s", 0.3)` 或坐标 `(x, y)`。不写 side 时按相对位置自动选。
-- `kind`：`data` 实线、`control` 虚线、`aux` 点线（灰）、`write` 虚线（强调色）。
+- `kind`：`main` 主干（墨色、最粗一档 `fig.lw["main"]` = 1.1 pt）、`data` 实线、`control` 虚线、`aux` 点线（灰）、`write` 虚线（强调色）、`leader` 引线（灰、最细一档，指向标签或放大区时配 `arrow="none"`）。
+- 层次（principles.md 5.10）：`fig.lw = {main 1.1, focus 0.9, module 0.6, frame 0.4, hair 0.3}`；字号档 `size="head"`（`body`+1，配 `bold=True`）、`"label"`（`body`）、`"note"`（`floor` 档，配 `color="muted"`）。
 - `route`：`auto`（按两端朝向选 hvh / vhv / hv / vh）、`straight`、`curve`；`mid` 指定 hvh/vhv 中段位置；`via=[(x,y),...]` 手动折点。
   `curve` 是一条沿两端端口法向出入的三次曲线（`bend` 调弯曲程度，默认 0.45），用于汇入 ⊗ / ⊕ 的线，近邻架构图（ELDER、LoRAMoE）的常见画法；箭头按曲线末端切向落在边框上。曲线不参与跨线跳弧；导出 Office 时变成 25 点折线。
 - `snap="src"`：把源端口挪到与目标端口对齐，得到一条直线（替代手算 `src_frac`）。
@@ -71,10 +75,17 @@ fig.same_size(nodes)                                            # 同排同尺�
 | 函数 | 画什么 |
 |---|---|
 | `group(fig, nodes, pad=3, label="(a) ...")` | 无边框分组：不可见的容器（供连线、lint、布局用），分组靠对齐和间距表达；`label` 放在下方居中。也可用 `panel(..., style="none")` 只画面板号 |
+| `zone(fig, x, y, w, h, color="frozen"/"a"…, title=, depth=0.5, edge=False)` | 真实分组的近白底色区（不透明，无框），`title` 用 `head` 档加粗、强调色文字档；一张图最多约三块，不给每个阶段都套 |
 | `brace(fig, a, b, side="above"/"below"/"left"/"right", depth=4, label=)` | 花括号，标出一段范围（几个 token、几层、一段时间） |
 | `vector(fig, x, y, n, cell=5, values=[0..1], horizontal=False, style=, label=)` | 向量画成 n 个格子；`values` 按强度着色（稀疏、one-hot、激活） |
 | `token_strip(fig, x, y, tokens, highlight={i: style})` | 一行字面 token（等宽），只给起作用的位置上底色；返回每个 token 的节点，可接线和括号 |
 | `distribution(fig, x, y, w, h, mu=, sigma=, style=)` | 一维分布曲线加基线；同一坐标里画两条表示偏移或收窄 |
+| `cov_ellipse(fig, cx, cy, Sigma, scale=10, n_sigma=1, style=, axes=False)` | 2×2 协方差的 1σ 等高线，由特征分解计算；线性变换 M 传入 `M @ Sigma @ M.T`，同一 `scale` 比较 |
+| `prob_bars(fig, x, y, w, h, probs, labels=, compare=)` | 离散分布（词表概率等）画成从 0 起的柱；`compare` 画第二个分布做对照 |
+| `waveform(fig, x, y, w, h, samples, vmin=, vmax=, baseline=)` | 真实或公式生成的时间序列；对比的几条传同一 `vmin/vmax` |
+| `graph(fig, pos, edges, node_style={id: style}, directed=[(src, dst)])` | 给定坐标的节点与边；`directed` 画指向第二个节点的消息箭头；返回 `{id: Node}` |
+
+这些图元的语义、几何约束和常见误画见 `vocabulary/catalog.json`（`scripts/vocab.py show <id>`）。
 
 ## 领域部件（惯例图型常用）
 
@@ -134,3 +145,18 @@ python office_export.py verify overview.pdf overview_ppt.pdf          # 打印�
 - `fig.raw(svg, bbox=...)` 是最后手段：raw 元素不参与重叠检查，务必给 bbox 让画布尺寸算对。
 - 字体缺字（✓、✗、emoji）会回退到别的字体，可能生成 Type 3。对错用 `icon(fig, "check")`。
 - 要手调就用 `office=("pptx",)` 导出的原生 PowerPoint 文件，不要用"插入 SVG 再转换为形状"（文字会变成碎片）。SVG 留给 Inkscape / Illustrator。手调后的文件就是新的源，不要再跑脚本覆盖。
+
+## 计算单元与授权素材（`scripts/glyphs.py`）
+
+```python
+import glyphs as G
+G.UNITS["roc"](fig, x, y, w, h, dprime=1.5)          # 206 个单元，同一接口 unit(fig, x, y, w, h, **kw) -> Node
+G.lstm_cell(fig, x, y, w, h)                          # 也可以直接调函数；参数见各函数 docstring
+G.asset(fig, x, y, w, h, "healthicons:outline/devices/microscope", recolor="a")   # 授权图标，清洗后是可编辑路径
+G.write_credits(fig, "figures/fig4")                  # 写 fig4.credits.md：每个图标的作者、许可、署名行
+```
+
+单元按族分：math、stats、nn、signal、circuits、physics、chembio、systems、vision、structure、annotation。
+`vocab.py list --family circuits` 列出一族；成图效果看 `examples/gallery/units_gallery.png`。
+`asset()` 找不到文件时报错并提示 `assets.py fetch`；`note=True` 会把清洗时的近似（渐变压平、裁切忽略）打印出来。
+组合成品的写法见 `examples/gallery/render_compositions.py`：单元、连线、标注和导出都在一个脚本里，可重跑。

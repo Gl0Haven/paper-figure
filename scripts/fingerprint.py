@@ -31,6 +31,9 @@ import sys
 
 import fitz
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from qa_figure import _seg_len  # noqa: E402
+
 METRICS = [  # key, label, direction hint when ours is outside the range
     ("width_in", "width (in)", ""),
     ("text_rel_median", "median text / body text", "text too small" ),
@@ -45,6 +48,10 @@ METRICS = [  # key, label, direction hint when ours is outside the range
     ("ink_coverage", "ink coverage (non-white share)", ""),
     ("chroma_share", "saturated-pixel share", "too colourful"),
     ("stroke_pt_median", "median stroke (pt)", ""),
+    ("stroke_tiers", "line-weight tiers (>=4% of length)", ""),
+    ("stroke_ratio", "heaviest / lightest tier", ""),
+    ("type_tiers", "type tiers (size x weight x tone)", ""),
+    ("text_size_ratio", "largest / median text", ""),
     ("raster_share", "raster area share", ""),
 ]
 
@@ -156,9 +163,9 @@ def measure_pdf(path: pathlib.Path, page_no: int, clip: fitz.Rect | None, captio
     sizes = [s["size"] for s in spans]
     words = sum(len(s["text"].split()) for s in spans)
     area = (region.width / 72) * (region.height / 72)
-    fills, hues, widths = set(), set(), []
+    fills, hues, widths, wlen, wcnt = set(), set(), [], {}, {}
     for d in page.get_drawings():
-        if not d["rect"].intersects(region):
+        if not (d["rect"] + (-0.5, -0.5, 0.5, 0.5)).intersects(region):   # zero-height rect of a straight line never "intersects"
             continue
         for key in ("fill", "color"):
             c = d.get(key)
@@ -171,6 +178,9 @@ def measure_pdf(path: pathlib.Path, page_no: int, clip: fitz.Rect | None, captio
                 hues.add(round(h * 12) % 12)
         if d.get("color") is not None and d.get("width"):
             widths.append(d["width"])
+            w = round(d["width"], 2)
+            wlen[w] = wlen.get(w, 0.0) + sum(_seg_len(it) for it in d["items"])
+            wcnt[w] = wcnt.get(w, 0) + 1
     raster_area = 0.0
     for img in page.get_image_info():
         r = fitz.Rect(img["bbox"]) & region
@@ -189,6 +199,7 @@ def measure_pdf(path: pathlib.Path, page_no: int, clip: fitz.Rect | None, captio
         "font_families": len({_family(s["font"]) for s in spans}),
         "hue_families": len(hues), "fill_colors": len(fills),
         "stroke_pt_median": round(statistics.median(widths), 2) if widths else None,
+        **_tier_stats(wlen, wcnt, spans),
         "raster_share": round(raster_area / max(region.width * region.height, 1e-6), 3),
         **pixel_stats(pix),
     }
@@ -197,6 +208,24 @@ def measure_pdf(path: pathlib.Path, page_no: int, clip: fitz.Rect | None, captio
         out["crop"] = str(crop)
     doc.close()
     return out
+
+
+def _tier_stats(wlen: dict, wcnt: dict, spans: list) -> dict:
+    """hierarchy fingerprint: how many line-weight and type tiers carry real weight (qa_figure.hierarchy, same rules)"""
+    from qa_figure import _tiers
+    st = _tiers({w: l for w, l in wlen.items() if w > 0.05}, 1.3, 0.04, wcnt)
+    tw: dict = {}
+    for s in spans:
+        c = s.get("color", 0)
+        lum = (0.2126 * ((c >> 16) & 255) + 0.7152 * ((c >> 8) & 255) + 0.0722 * (c & 255)) / 255
+        key = (round(s["size"] * 2) / 2, "bold" in s["font"].lower(), lum < 0.3)
+        tw[key] = tw.get(key, 0) + len(s["text"])
+    tot = sum(tw.values()) or 1
+    sizes = [s["size"] for s in spans]
+    return {"stroke_tiers": len(st),
+            "stroke_ratio": round(max(w for w, _ in st) / min(w for w, _ in st), 2) if st else None,
+            "type_tiers": sum(1 for v in tw.values() if v / tot >= 0.03),
+            "text_size_ratio": round(max(sizes) / statistics.median(sizes), 2) if sizes else None}
 
 
 def measure_png(path: pathlib.Path, dpi_hint: float | None) -> dict:

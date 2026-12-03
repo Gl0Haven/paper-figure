@@ -1,0 +1,1013 @@
+{
+ "note": "组合 = 单元（glyphs.UNITS 的 id）+ 版式 + 阅读顺序 + 图文分工。text_pairing 按 references/figure-text.md 写；rendered 指向 examples/gallery/compositions/ 下的成品（.pdf/.svg/.png/.pptx）。",
+ "compositions": [
+  {
+   "id": "method-overview-shapes",
+   "name": "方法总览（带张量形状与编号）",
+   "domains": [
+    "ml",
+    "cv",
+    "signal"
+   ],
+   "purpose": "一张图交代输入到输出的完整数据流，以及本文改动落在哪里",
+   "reader_task": "按编号走一遍数据流，指出哪个模块是新的、哪些冻结",
+   "use_when": "方法节第一张图；正文要按步骤叙述",
+   "avoid_when": "只有一个模块是新的且结构简单（改用机制特写）",
+   "units": [
+    "patch-embedding",
+    "transformer-block",
+    "mixture-of-experts",
+    "bounding-boxes",
+    "tensor",
+    "step-badges",
+    "zoom-inset",
+    "legend-keys"
+   ],
+   "assets": [],
+   "layout": "左到右主干一行；新模块用放大框拉到主干下方或上方；形状标在连线上方",
+   "reading_order": "输入 → 编号 1…n 的模块 → 输出；放大框最后看",
+   "detail_requirements": [
+    "每条连线上方标张量形状，符号与正文一致（N×D 而不是混用 L×C）",
+    "冻结模块用 frozen 配色并在图例说明",
+    "编号徽章与正文步骤一一对应",
+    "新模块是全图最高对比度的元素",
+    "重复的块画一个加 ×L，不画 L 个"
+   ],
+   "variants": [
+    "纵向（通栏窄高版）",
+    "训练 / 推理两行",
+    "把放大框换成公式条"
+   ],
+   "pitfalls": [
+    "所有模块同样醒目，读者找不到新东西",
+    "形状与正文公式维度不一致",
+    "箭头交叉或回绕"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句写机制：'稀疏专家层替换编码器中的 MLP，每个 token 只激活两个专家'",
+    "caption_pattern": "标题句 + 按编号说明每步 + 颜色 / 冻结图例 + 形状记号（N, D, E 的含义）",
+    "mention_pattern": "按编号逐步叙述：'步骤 ② 把图像切成 N=196 个块（图 1）；步骤 ③ ……'；每步给公式号",
+    "division": "图给结构和形状；公式给定义；正文给为什么这样设计；超参数放实验节或表",
+    "placement": "方法节开头，首次引用之后同页或下一页顶端；通栏"
+   },
+   "rendered": "examples/gallery/compositions/c01_method_overview"
+  },
+  {
+   "id": "mechanism-zoom",
+   "name": "宏观 + 机制特写",
+   "domains": [
+    "ml",
+    "systems",
+    "bio"
+   ],
+   "purpose": "在总体位置里放大一个机制，说明它内部怎么运作",
+   "reader_task": "先找到它在全局的位置，再读懂内部一步",
+   "use_when": "贡献是一个子模块或一个局部过程",
+   "avoid_when": "整体流程本身就是贡献",
+   "units": [
+    "transformer-block",
+    "attention-matrix",
+    "router",
+    "zoom-inset",
+    "callout",
+    "kv-cache"
+   ],
+   "assets": [],
+   "layout": "左侧小号全局图，右侧大号特写；两者用放大框和引线相连",
+   "reading_order": "全局 → 放大框 → 特写内部从输入到输出",
+   "detail_requirements": [
+    "放大框在全局图和特写中颜色一致",
+    "特写比例尺或维度单独标出",
+    "全局部分降为浅色，不抢特写"
+   ],
+   "variants": [
+    "上下排列",
+    "特写内再分 a/b 两种情况"
+   ],
+   "pitfalls": [
+    "全局和特写一样大，焦点模糊",
+    "引线与数据流箭头混淆（用不同线型）"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句写局部机制的效果：'路由器按 token 内容把计算分配给不同专家'",
+    "caption_pattern": "说明放大的是哪一块、特写里的颜色和箭头含义",
+    "mention_pattern": "'图 2 右侧放大了图 1 中的专家层；路由分数最高的两个专家……'",
+    "division": "图给局部结构；正文给它为什么有效",
+    "placement": "紧跟总览图之后"
+   },
+   "rendered": null
+  },
+  {
+   "id": "before-after",
+   "name": "改动前后对照",
+   "domains": [
+    "ml",
+    "systems",
+    "signal",
+    "bio"
+   ],
+   "purpose": "同一结构改动前后并排，只有被改的部分不同",
+   "reader_task": "一眼看出差异在哪里",
+   "use_when": "本文改动是对已有结构的局部替换",
+   "avoid_when": "两者差异大到无法对齐",
+   "units": [
+    "before-after",
+    "transformer-block",
+    "highlight-band",
+    "ablation-cross"
+   ],
+   "assets": [],
+   "layout": "两列同尺度同布局；差异处用强调色，其余全灰",
+   "reading_order": "左（基线）→ 右（本文），只看高亮处",
+   "detail_requirements": [
+    "两侧共享坐标和布局，未改部分像素级对齐",
+    "差异只有一处强调色",
+    "列标题写'baseline / ours'或具体方法名"
+   ],
+   "variants": [
+    "上下排列",
+    "三列（基线、变体、本文）"
+   ],
+   "pitfalls": [
+    "两侧布局不对齐，读者以为别处也改了"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句写改了什么：'把注意力里的 softmax 换成核近似'",
+    "caption_pattern": "说明左右各是什么，高亮部分是唯一差异",
+    "mention_pattern": "'与基线（图 3 左）相比，本文只替换了高亮的归一化步骤（图 3 右）'",
+    "division": "图给位置；正文给替换的公式",
+    "placement": "方法节中描述改动的段落旁"
+   },
+   "rendered": null
+  },
+  {
+   "id": "ablation-ladder",
+   "name": "消融阶梯",
+   "domains": [
+    "ml"
+   ],
+   "purpose": "每行去掉一个部件，读者沿阶梯读出每个部件的贡献",
+   "reader_task": "比较相邻两行的差值",
+   "use_when": "消融一次只改一个变量",
+   "avoid_when": "多个部件同时去掉（改用表格）",
+   "units": [
+    "ablation-cross",
+    "interval",
+    "error-bars",
+    "significance"
+   ],
+   "assets": [],
+   "layout": "左列部件开关矩阵，右列共享横轴的点图；点到完整模型参考线的短线是降幅，差值写在行末",
+   "reading_order": "从完整模型往下，看每行降多少",
+   "detail_requirements": [
+    "轴从非零值开始时只用点（位置编码数值），不用条形（长度会夸大差异）；条形必须从 0 开始",
+    "差值用真减号 −",
+    "被去掉的部件用虚线框加叉，开关语义在图内写明",
+    "均值 ± SD 与种子数写在图内或图注"
+   ],
+   "variants": [
+    "条形（轴从 0 开始时）",
+    "按降幅排序"
+   ],
+   "pitfalls": [
+    "截断轴上画条形夸大差异",
+    "误差棒被点盖住",
+    "差值与正文表格不一致"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句写最大的贡献：'去掉记忆模块降幅最大'",
+    "caption_pattern": "说明每行去掉了什么、点与误差棒的含义（n 个种子）、轴不从 0 开始",
+    "mention_pattern": "'去掉记忆模块的降幅最大（图 3，−5.2）'",
+    "division": "图给排序和量级；精确值与方差进表",
+    "placement": "实验节消融段落旁；单栏"
+   },
+   "rendered": "examples/gallery/compositions/c03_ablation_ladder"
+  },
+  {
+   "id": "equation-to-geometry",
+   "name": "公式到几何",
+   "domains": [
+    "math",
+    "ml",
+    "signal"
+   ],
+   "purpose": "把一个式子画成几何对象，让读者看见它在做什么",
+   "reader_task": "把式中每一项对到图上的一个对象",
+   "use_when": "关键公式含投影、范数、内积、分解",
+   "avoid_when": "公式本身就足够直观",
+   "units": [
+    "subspace-projection",
+    "norm-balls",
+    "hyperplane",
+    "vector",
+    "linear-map",
+    "coordinate-frame"
+   ],
+   "assets": [],
+   "layout": "公式条在上，几何在下；式中每一项与图中对象同色",
+   "reading_order": "读公式一项 → 在图上找同色对象",
+   "detail_requirements": [
+    "式中颜色与图中颜色一一对应",
+    "几何按真实数值计算（投影真的垂直）",
+    "坐标轴标出维度，不画多余网格"
+   ],
+   "variants": [
+    "左右并排",
+    "多个 λ 的小多图"
+   ],
+   "pitfalls": [
+    "示意几何与公式不符（投影不垂直、范数球形状错）"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句写几何含义：'L1 约束的角点让解落在坐标轴上'",
+    "caption_pattern": "说明颜色对应式中哪一项",
+    "mention_pattern": "'式 (3) 的第二项对应图 5 中的橙色投影'",
+    "division": "公式给定义；图给形状；正文给推论",
+    "placement": "紧随公式所在段落"
+   },
+   "rendered": null
+  },
+  {
+   "id": "signal-chain",
+   "name": "信号链（框图 + 每级波形）",
+   "domains": [
+    "signal",
+    "circuits",
+    "communications"
+   ],
+   "purpose": "沿处理链展示每一级之后的信号",
+   "reader_task": "跟着链看信号如何变化",
+   "use_when": "收发机、测量链、预处理流水线",
+   "avoid_when": "只关心最终输出",
+   "units": [
+    "antenna",
+    "amplifier",
+    "mixer",
+    "filter-block",
+    "adc",
+    "line-series",
+    "spectrum"
+   ],
+   "assets": [],
+   "layout": "上排框图，下排每级之后的小波形，竖直对齐",
+   "reading_order": "左 → 右，每个框下方看对应波形",
+   "detail_requirements": [
+    "波形按实际处理计算（增益、混频、滤波后的结果）",
+    "幅度轴对共享量用同一尺度或标注缩放",
+    "本振等辅助信号用细线和标签"
+   ],
+   "variants": [
+    "时域 + 频域两排",
+    "单级放大"
+   ],
+   "pitfalls": [
+    "波形只是示意且与框的功能不符"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句写链的作用：'混频与低通把 40 Hz 载波上的信息搬回基带'",
+    "caption_pattern": "说明每级参数（增益、截止频率）与缩放",
+    "mention_pattern": "'放大级之后（图 2b）幅度增至 4 倍'",
+    "division": "图给形状；正文给参数；指标进表",
+    "placement": "系统描述节"
+   },
+   "rendered": "examples/gallery/compositions/c02_signal_chain"
+  },
+  {
+   "id": "data-to-decision",
+   "name": "从数据到决策（阈值联动）",
+   "domains": [
+    "ml",
+    "stats",
+    "medicine"
+   ],
+   "purpose": "同一个阈值在分布、曲线、计数三种视图中同时标出",
+   "reader_task": "理解一个操作点在三处的含义",
+   "use_when": "检测、分类、诊断阈值讨论",
+   "avoid_when": "只报告一个数",
+   "units": [
+    "density",
+    "roc",
+    "confusion-matrix",
+    "highlight-band"
+   ],
+   "assets": [],
+   "layout": "三面板一行，阈值在三处同色同符号",
+   "reading_order": "分布（阈值位置）→ ROC（操作点）→ 计数",
+   "detail_requirements": [
+    "三处的 τ 来自同一数值，计数与 TPR/FPR 一致",
+    "τ 右侧的阴影分两层：蓝色是真阳性质量，半透明灰色是假阳性质量，两者都要看得见",
+    "患病率和 N 写在图注"
+   ],
+   "variants": [
+    "加 PR 曲线",
+    "多阈值滑动的小多图"
+   ],
+   "pitfalls": [
+    "三处数值彼此对不上"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句：'一个阈值 τ 同时确定三种视图中的工作点'",
+    "caption_pattern": "逐面板说明 + 数据是否合成 + N 与患病率",
+    "mention_pattern": "'图 7b 中 τ 对应 TPR 0.73、FPR 0.18'",
+    "division": "图给联动；正文给选阈值的理由",
+    "placement": "评价协议或结果节"
+   },
+   "rendered": "examples/gallery/compositions/c07_threshold_linked_panels"
+  },
+  {
+   "id": "train-vs-inference",
+   "name": "训练与推理两条路径",
+   "domains": [
+    "ml"
+   ],
+   "purpose": "同一模型在训练和推理时走不同路径",
+   "reader_task": "分清哪些部件只在训练时存在",
+   "use_when": "有教师网络、辅助损失、采样差异",
+   "avoid_when": "两者完全相同",
+   "units": [
+    "distillation",
+    "mlp",
+    "transformer-block",
+    "legend-keys",
+    "arrow-kinds"
+   ],
+   "assets": [],
+   "layout": "上行训练、下行推理，共享模块垂直对齐；训练专属部件虚线框",
+   "reading_order": "上行 → 下行，比较缺了什么",
+   "detail_requirements": [
+    "共享模块同位置同颜色",
+    "损失项标出公式号",
+    "梯度流用与前向不同的线型并在图例说明"
+   ],
+   "variants": [
+    "单行，用颜色区分",
+    "左右并排"
+   ],
+   "pitfalls": [
+    "训练专属部件在推理行仍出现"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句：'教师只在训练时提供软标签，推理只用学生'",
+    "caption_pattern": "说明线型（前向 / 梯度）与虚线框含义",
+    "mention_pattern": "'推理时（图 3 下）去掉教师分支'",
+    "division": "图给差异；正文给损失公式",
+    "placement": "方法节"
+   },
+   "rendered": null
+  },
+  {
+   "id": "small-multiples",
+   "name": "小多图（同轴同尺度）",
+   "domains": [
+    "stats",
+    "ml",
+    "physics"
+   ],
+   "purpose": "同一种图在不同条件下重复，读者比较形状变化",
+   "reader_task": "沿行或列看趋势",
+   "use_when": "条件 3–12 个，形状比数值重要",
+   "avoid_when": "条件少于 3 个（并排即可）",
+   "units": [
+    "line-series",
+    "histogram",
+    "density",
+    "confidence-band"
+   ],
+   "assets": [],
+   "layout": "网格排列，共享轴，只在边缘标刻度",
+   "reading_order": "按条件顺序（行优先）",
+   "detail_requirements": [
+    "所有子图共享坐标范围",
+    "条件标签在每格内左上角",
+    "只外缘画刻度"
+   ],
+   "variants": [
+    "一行多格",
+    "按参数二维网格"
+   ],
+   "pitfalls": [
+    "各格自动缩放导致比较失真"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句写趋势：'随着噪声增大，分布左移并变宽'",
+    "caption_pattern": "说明行列各对应什么条件、共享尺度",
+    "mention_pattern": "'从左到右（图 6）噪声增加……'",
+    "division": "图给趋势；正文给数值",
+    "placement": "结果节"
+   },
+   "rendered": null
+  },
+  {
+   "id": "trade-off-frontier",
+   "name": "权衡前沿",
+   "domains": [
+    "ml",
+    "systems",
+    "engineering"
+   ],
+   "purpose": "多种方法在两个目标上的位置，以及帕累托前沿",
+   "reader_task": "看本文点是否在前沿外侧",
+   "use_when": "精度–速度、精度–参数量",
+   "avoid_when": "只有一个目标",
+   "units": [
+    "pareto-front",
+    "scatter-clusters",
+    "callout"
+   ],
+   "assets": [],
+   "layout": "散点 + 前沿折线；本文点强调色并直接标注",
+   "reading_order": "找强调点 → 比较它与前沿",
+   "detail_requirements": [
+    "坐标轴方向注明'越高越好 / 越左越好'",
+    "每个点直接标方法名（不用远处图例）",
+    "对数轴要明确标出"
+   ],
+   "variants": [
+    "多个模型尺度连线",
+    "加等效线"
+   ],
+   "pitfalls": [
+    "只挑对自己有利的基线"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句：'同等延迟下本文精度更高'",
+    "caption_pattern": "说明测量条件（硬件、batch）",
+    "mention_pattern": "'在 10 ms 预算下（图 8）……'",
+    "division": "图给相对位置；表给精确数值",
+    "placement": "结果节"
+   },
+   "rendered": null
+  },
+  {
+   "id": "error-anatomy",
+   "name": "误差剖析",
+   "domains": [
+    "ml",
+    "cv",
+    "stats"
+   ],
+   "purpose": "把误差拆成类型或来源，给出每类占比与示例",
+   "reader_task": "知道模型在哪里失败",
+   "use_when": "错误分析、失败案例",
+   "avoid_when": "误差无结构",
+   "units": [
+    "stacked-bars",
+    "confusion-matrix",
+    "bounding-boxes",
+    "callout"
+   ],
+   "assets": [],
+   "layout": "左侧分类占比，右侧每类一个示例",
+   "reading_order": "占比 → 最大类 → 示例",
+   "detail_requirements": [
+    "占比加总为 100%",
+    "示例选典型而非最差",
+    "示例来源（数据集 / 编号）写图注"
+   ],
+   "variants": [
+    "按难度分层",
+    "成功与失败对照"
+   ],
+   "pitfalls": [
+    "挑选示例造成误导"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句：'大部分错误来自小目标漏检'",
+    "caption_pattern": "分类定义与示例来源",
+    "mention_pattern": "'漏检占 41%（图 9a），示例见图 9b'",
+    "division": "图给结构；正文给原因分析",
+    "placement": "讨论或分析节"
+   },
+   "rendered": null
+  },
+  {
+   "id": "system-architecture",
+   "name": "系统架构",
+   "domains": [
+    "systems",
+    "ml"
+   ],
+   "purpose": "组件、存储与通信路径的整体布局",
+   "reader_task": "知道数据在哪、谁和谁通信",
+   "use_when": "分布式系统、软硬件协同",
+   "avoid_when": "只有单一组件",
+   "units": [
+    "processor",
+    "database",
+    "memory-hierarchy",
+    "queue",
+    "ring-allreduce",
+    "arrow-kinds"
+   ],
+   "assets": [],
+   "layout": "分层（客户端 / 服务 / 存储）或按物理位置分区",
+   "reading_order": "请求路径按编号走",
+   "detail_requirements": [
+    "分区框标注机器 / 进程边界",
+    "带宽或延迟标在链路上",
+    "同一类组件同形状"
+   ],
+   "variants": [
+    "时序图补充",
+    "故障路径虚线"
+   ],
+   "pitfalls": [
+    "把逻辑模块和物理节点混在一个层次"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句写架构的关键选择",
+    "caption_pattern": "说明框的含义（进程 / 机器）与链路标注单位",
+    "mention_pattern": "'请求先经过队列（图 2 ①）……'",
+    "division": "图给拓扑；正文给协议",
+    "placement": "系统设计节"
+   },
+   "rendered": null
+  },
+  {
+   "id": "schedule-comparison",
+   "name": "调度对比（共享时间轴）",
+   "domains": [
+    "systems",
+    "ml"
+   ],
+   "purpose": "两种调度在同一时间轴上对齐，看空闲与重叠",
+   "reader_task": "比较气泡或空闲长度",
+   "use_when": "流水线并行、任务调度",
+   "avoid_when": "只有一种调度",
+   "units": [
+    "pipeline-parallel",
+    "timeline",
+    "highlight-band"
+   ],
+   "assets": [],
+   "layout": "两行或多行甘特图共享横轴；气泡比例标在右侧",
+   "reading_order": "上下比较同一时刻",
+   "detail_requirements": [
+    "时间轴共享且单位一致",
+    "前向 / 反向颜色区分并在图例说明",
+    "气泡比例按公式计算并核对"
+   ],
+   "variants": [
+    "加通信行",
+    "不同 M 的小多图"
+   ],
+   "pitfalls": [
+    "两行时间单位不一致"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句：'微批次从 4 增到 8，气泡比例从 43% 降到 27%'",
+    "caption_pattern": "说明颜色、M 与 S 的取值",
+    "mention_pattern": "'图 6 中 M=8 的气泡明显变短'",
+    "division": "图给对齐；正文给公式 (S−1)/(M+S−1)",
+    "placement": "方法或分析节"
+   },
+   "rendered": "examples/gallery/compositions/c06_schedule_comparison"
+  },
+  {
+   "id": "experimental-setup",
+   "name": "实验装置与流程",
+   "domains": [
+    "bio",
+    "physics",
+    "medicine"
+   ],
+   "purpose": "按步骤展示器材和操作，最后接测量结果",
+   "reader_task": "能复述实验流程",
+   "use_when": "湿实验、测量装置",
+   "avoid_when": "流程标准且读者熟知",
+   "units": [
+    "step-badges",
+    "well-plate",
+    "dose-response",
+    "timeline"
+   ],
+   "assets": [
+    "bioicons",
+    "healthicons"
+   ],
+   "layout": "左到右步骤，器材用授权素材，最后一格是数据",
+   "reading_order": "按编号",
+   "detail_requirements": [
+    "素材许可与署名写 credits 并在图注注明",
+    "条件（温度、时长、浓度）标在箭头上",
+    "不按比例要声明"
+   ],
+   "variants": [
+    "时间轴式",
+    "分支处理组"
+   ],
+   "pitfalls": [
+    "素材风格不一",
+    "用了商标图标"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句写实验设计",
+    "caption_pattern": "器材与条件、素材出处",
+    "mention_pattern": "'细胞接种后孵育 24 h（图 1 ②）'",
+    "division": "图给流程；方法节给参数",
+    "placement": "方法节"
+   },
+   "rendered": "examples/gallery/compositions/c04_assay_protocol"
+  },
+  {
+   "id": "bio-pathway",
+   "name": "通路 / 遗传线路",
+   "domains": [
+    "bio",
+    "synbio"
+   ],
+   "purpose": "分子或遗传元件之间的调控关系",
+   "reader_task": "追踪激活与抑制路径",
+   "use_when": "信号通路、基因线路设计",
+   "avoid_when": "关系是统计相关而非调控",
+   "units": [
+    "genetic-parts",
+    "regulation-arrows",
+    "membrane",
+    "protein-cartoon",
+    "plasmid"
+   ],
+   "assets": [
+    "SBOL-visual"
+   ],
+   "layout": "膜在上、核在下或沿 DNA 排元件；激活箭头与抑制 T 形端区分",
+   "reading_order": "从信号到输出",
+   "detail_requirements": [
+    "使用 SBOL Visual 规范符号",
+    "激活 / 抑制线端严格区分",
+    "元件名用标准基因名斜体"
+   ],
+   "variants": [
+    "加时间序列面板",
+    "突变体对照"
+   ],
+   "pitfalls": [
+    "箭头含义混用"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句写调控逻辑",
+    "caption_pattern": "符号说明（SBOL）",
+    "mention_pattern": "'X 抑制 Y（图 2，T 形端）'",
+    "division": "图给拓扑；正文给证据",
+    "placement": "引言或结果节"
+   },
+   "rendered": null
+  },
+  {
+   "id": "theory-vs-measurement",
+   "name": "理论与测量对照",
+   "domains": [
+    "physics",
+    "engineering"
+   ],
+   "purpose": "理论曲线与测量点叠加，标出关键量",
+   "reader_task": "判断吻合程度和偏差位置",
+   "use_when": "验证模型或装置",
+   "avoid_when": "没有理论预测",
+   "units": [
+    "double-slit",
+    "line-series",
+    "error-bars",
+    "legend-keys"
+   ],
+   "assets": [],
+   "layout": "左侧装置示意，右侧理论曲线 + 测量点；参数行放图例下",
+   "reading_order": "装置 → 曲线 → 偏差",
+   "detail_requirements": [
+    "曲线由参数计算",
+    "测量点带误差棒",
+    "关键量（如条纹间距）标在图上并与正文一致"
+   ],
+   "variants": [
+    "残差面板",
+    "多参数小多图"
+   ],
+   "pitfalls": [
+    "理论与测量用相近颜色"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句：'测得条纹间距与理论 2.53 mm 一致'",
+    "caption_pattern": "参数、数据是否合成、误差定义",
+    "mention_pattern": "'测量（图 5，点）与理论（实线）……'",
+    "division": "图给吻合；正文给偏差数值",
+    "placement": "结果节"
+   },
+   "rendered": "examples/gallery/compositions/c05_theory_vs_measurement"
+  },
+  {
+   "id": "graph-receptive-field",
+   "name": "图上的感受野",
+   "domains": [
+    "ml",
+    "graph"
+   ],
+   "purpose": "一个节点经过 k 层后能看到哪些邻居",
+   "reader_task": "理解层数与覆盖范围",
+   "use_when": "GNN、消息传递",
+   "avoid_when": "图结构无关",
+   "units": [
+    "graph-attention",
+    "dag",
+    "highlight-band"
+   ],
+   "assets": [],
+   "layout": "同一图画 k 次，逐步扩大高亮",
+   "reading_order": "k=0 → k=1 → k=2",
+   "detail_requirements": [
+    "同一布局，节点位置不变",
+    "高亮半径与层数一致"
+   ],
+   "variants": [
+    "注意力权重用线宽"
+   ],
+   "pitfalls": [
+    "每格布局重排"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句：'两层消息传递覆盖二跳邻居'",
+    "caption_pattern": "说明高亮含义",
+    "mention_pattern": "'第二层后（图 4c）……'",
+    "division": "图给范围；正文给复杂度",
+    "placement": "方法节"
+   },
+   "rendered": null
+  },
+  {
+   "id": "distribution-calibration",
+   "name": "分布与校准",
+   "domains": [
+    "ml",
+    "stats"
+   ],
+   "purpose": "预测置信度与实际准确率对照",
+   "reader_task": "判断是否过度自信",
+   "use_when": "不确定性估计",
+   "avoid_when": "只关心精度",
+   "units": [
+    "calibration",
+    "histogram",
+    "density"
+   ],
+   "assets": [],
+   "layout": "上方校准曲线，下方置信度直方图共享横轴",
+   "reading_order": "看偏离对角线的位置与样本量",
+   "detail_requirements": [
+    "对角线参考",
+    "分箱数写图注",
+    "ECE 数值与正文一致"
+   ],
+   "variants": [
+    "多模型叠加"
+   ],
+   "pitfalls": [
+    "分箱过少隐藏偏差"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句：'温度缩放后高置信区间不再过度自信'",
+    "caption_pattern": "分箱与样本数",
+    "mention_pattern": "'ECE 从 0.08 降至 0.02（图 5）'",
+    "division": "图给偏离形状；正文给 ECE",
+    "placement": "结果节"
+   },
+   "rendered": null
+  },
+  {
+   "id": "teaser",
+   "name": "Teaser（第 1 页）",
+   "domains": [
+    "ml",
+    "cv",
+    "any"
+   ],
+   "purpose": "用三拍讲清问题、关键想法和结果",
+   "reader_task": "十秒内知道这篇论文做了什么",
+   "use_when": "会议论文第 1 页",
+   "avoid_when": "期刊不鼓励（Nature 系列用 Fig. 1 讲机制）",
+   "units": [
+    "before-after",
+    "callout",
+    "pareto-front",
+    "zoom-inset"
+   ],
+   "assets": [],
+   "layout": "左问题、中想法、右结果，或单张高对比示例",
+   "reading_order": "左 → 右",
+   "detail_requirements": [
+    "一个焦点",
+    "无术语缩写",
+    "结果有数字"
+   ],
+   "variants": [
+    "单张示例图",
+    "结果曲线为主"
+   ],
+   "pitfalls": [
+    "塞满方法细节"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句写一句话贡献",
+    "caption_pattern": "一句读法",
+    "mention_pattern": "引言一句指向它",
+    "division": "图给印象；引言给论证",
+    "placement": "第 1 页顶部，通栏"
+   },
+   "rendered": null
+  },
+  {
+   "id": "control-loop-response",
+   "name": "控制环与阶跃响应",
+   "domains": [
+    "control",
+    "engineering"
+   ],
+   "purpose": "框图和对应的时域响应并列",
+   "reader_task": "把参数变化对应到响应形状",
+   "use_when": "控制器设计、稳定性分析",
+   "avoid_when": "只讨论结构",
+   "units": [
+    "feedback-loop",
+    "summing-junction",
+    "line-series",
+    "highlight-band"
+   ],
+   "assets": [],
+   "layout": "左框图，右响应；参数（ζ）用颜色区分",
+   "reading_order": "框图 → 响应 → 超调与调节带",
+   "detail_requirements": [
+    "响应由传递函数计算",
+    "±2% 调节带",
+    "超调数值标注"
+   ],
+   "variants": [
+    "Bode 图替代"
+   ],
+   "pitfalls": [
+    "标注压在曲线上"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句：'阻尼比 0.7 把超调从 37% 降到 5%'",
+    "caption_pattern": "参数与调节带定义",
+    "mention_pattern": "'ζ=0.7 时（图 8 右）……'",
+    "division": "图给形状；正文给公式",
+    "placement": "分析节"
+   },
+   "rendered": "examples/gallery/compositions/c08_control_loop_response"
+  },
+  {
+   "id": "statistical-evidence",
+   "name": "统计证据（森林图）",
+   "domains": [
+    "medicine",
+    "stats",
+    "ml"
+   ],
+   "purpose": "多个子组或研究的效应量与区间",
+   "reader_task": "看效应方向和是否跨零",
+   "use_when": "元分析、子组分析、多数据集结果",
+   "avoid_when": "只有一个估计",
+   "units": [
+    "forest-plot",
+    "interval",
+    "significance"
+   ],
+   "assets": [],
+   "layout": "每行一个子组；参考线 0 或 1；右侧数值列",
+   "reading_order": "从上到下，看是否跨参考线",
+   "detail_requirements": [
+    "区间类型（95% CI）写图注",
+    "比值用对数轴",
+    "合并估计用菱形"
+   ],
+   "variants": [
+    "按效应排序"
+   ],
+   "pitfalls": [
+    "混用 SD 与 CI"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句写总体效应方向",
+    "caption_pattern": "区间、模型（固定 / 随机）、n",
+    "mention_pattern": "'合并效应为 …（图 3）'",
+    "division": "图给方向；表给数值",
+    "placement": "结果节"
+   },
+   "rendered": null
+  },
+  {
+   "id": "geometry-of-method",
+   "name": "方法的几何解释",
+   "domains": [
+    "ml",
+    "math"
+   ],
+   "purpose": "在表示空间里画出方法如何移动样本或划分空间",
+   "reader_task": "理解为何有效",
+   "use_when": "表示学习、对比学习、度量学习",
+   "avoid_when": "无几何解释",
+   "units": [
+    "contrastive",
+    "manifold",
+    "hyperplane",
+    "scatter-clusters"
+   ],
+   "assets": [],
+   "layout": "前后两个嵌入空间并排",
+   "reading_order": "看点群如何分开",
+   "detail_requirements": [
+    "合成数据声明",
+    "同类同色",
+    "移动方向箭头"
+   ],
+   "variants": [
+    "加损失等高线"
+   ],
+   "pitfalls": [
+    "把示意当实验结果"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句写几何效果",
+    "caption_pattern": "声明示意 / 合成",
+    "mention_pattern": "'对比损失把正样本拉近（图 2）'",
+    "division": "图给直觉；正文给推导",
+    "placement": "方法节"
+   },
+   "rendered": null
+  },
+  {
+   "id": "hierarchical-decomposition",
+   "name": "层级分解",
+   "domains": [
+    "any"
+   ],
+   "purpose": "把一个系统或问题分解成层级",
+   "reader_task": "知道各部分的包含关系",
+   "use_when": "分类法、模块分解、综述框架",
+   "avoid_when": "层级只有一层",
+   "units": [
+    "tree-hierarchy",
+    "set-partition"
+   ],
+   "assets": [],
+   "layout": "根在左或上，逐层展开；同层对齐",
+   "reading_order": "根 → 叶",
+   "detail_requirements": [
+    "同层同样式",
+    "叶节点给代表文献或模块名"
+   ],
+   "variants": [
+    "旭日图"
+   ],
+   "pitfalls": [
+    "层级过深（>4）"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句写分解依据",
+    "caption_pattern": "说明层级含义",
+    "mention_pattern": "'按监督来源分为三类（图 1）'",
+    "division": "图给结构；正文逐类讨论",
+    "placement": "综述或引言"
+   },
+   "rendered": null
+  },
+  {
+   "id": "dataset-overview",
+   "name": "数据集概览",
+   "domains": [
+    "ml",
+    "cv",
+    "bio"
+   ],
+   "purpose": "样例、类别分布和划分一起展示",
+   "reader_task": "了解数据组成与难度",
+   "use_when": "新数据集论文、基准",
+   "avoid_when": "数据集已广为人知",
+   "units": [
+    "histogram",
+    "bounding-boxes",
+    "stacked-bars"
+   ],
+   "assets": [],
+   "layout": "左样例网格，右分布与划分统计",
+   "reading_order": "样例 → 分布 → 划分",
+   "detail_requirements": [
+    "划分数量与表一致",
+    "样例来源与许可",
+    "长尾分布用对数轴"
+   ],
+   "variants": [
+    "加采集流程"
+   ],
+   "pitfalls": [
+    "只挑好看样例"
+   ],
+   "text_pairing": {
+    "title_sentence": "标题句写数据集的特点",
+    "caption_pattern": "样例来源、划分",
+    "mention_pattern": "'类别呈长尾（图 2b）'",
+    "division": "图给组成；表给数量",
+    "placement": "数据集节"
+   },
+   "rendered": null
+  }
+ ]
+}

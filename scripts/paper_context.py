@@ -15,8 +15,9 @@ scan  : paper skeleton (abstract, intro paragraph leads, section titles), the fi
         (file:line, width, caption and its length), every mention with its paragraph, section, file:line
         and panel letter (Figure~\\ref{x}a), first-mention vs definition order, symbols in caption/mentions,
         user macros.
-check : panels the text cites vs panel tags drawn in the figure; caption symbols / code terms missing
-        from the figure; numbers drawn in the figure that the text never states.
+check : panels the text cites vs panel tags drawn in the figure; panel citation order; first citation
+        after the figure; caption symbols / code terms missing from the figure; numbers drawn in the figure
+        that the text never states (references/figure-text.md section 7).
 """
 from __future__ import annotations
 
@@ -280,14 +281,32 @@ def scan_tex(main: pathlib.Path, label: str) -> str:
 
 
 def list_tex(main: pathlib.Path) -> str:
+    """Manuscript-level figure inventory with a cross-reference view (references/manuscript.md section 1)."""
     doc = TexDoc(main)
+    figs = doc.figures()
+    labels = [lab for f in figs for lab in f["labels"]]
     L = [f"# 全部图：{main}", ""]
-    for f in doc.figures():
+    co = {}
+    for f in figs:
         for lab in f["labels"] or ["(无 label)"]:
             men = doc.mentions(lab) if f["labels"] else []
             cap = detex(f["caption"])
+            first = min(men, key=lambda m: m["offset"]) if men else None
+            where = f"首次引用 {first['file']}:{first['line']}（{first['section']}）" if first else "**正文没有引用**"
+            secs = sorted({m["section"] for m in men})
             L.append(f"- `{lab}` {f['env']} @ {f['file']}:{f['line']}（{f['section']}）：图注 {len(cap.split())} 词，"
-                     f"提及 {len(men)} 处，面板 {''.join(sorted({m['panel'] for m in men if m['panel']})) or '-'}")
+                     f"提及 {len(men)} 处，面板 {''.join(sorted({m['panel'] for m in men if m['panel']})) or '-'}；"
+                     f"{where}；引用所在节：{'、'.join(secs) or '-'}")
+            for m in men:                         # figures cited in the same paragraph
+                start = doc.text.rfind("\n\n", 0, m["offset"]) + 1
+                end = doc.text.find("\n\n", m["offset"])
+                para = doc.text[start:end if end > 0 else len(doc.text)]
+                for other in labels:
+                    if other != lab and re.search(r"\\(?:auto|c|C|)ref\{[^}]*\b" + re.escape(other) + r"\b", para):
+                        co.setdefault(tuple(sorted((lab, other))), set()).add(m["section"])
+    if co:
+        L += ["", "## 同一段落里一起被引用的图（检查分工与重复）"]
+        L += [f"- `{a}` + `{b}`（{'、'.join(sorted(s))}）" for (a, b), s in sorted(co.items())]
     return "\n".join(L)
 
 
@@ -301,7 +320,7 @@ def check(main: pathlib.Path, label: str, figure: pathlib.Path) -> int:
     norm = lambda s: re.sub(r"[\s{}\\$_^~]", "", s).lower()
     ft = norm(ftext)
     issues, notes = [], []
-    drawn = set(re.findall(r"\(([a-h])\)", ftext))
+    drawn = set(re.findall(r"\(([a-h])\)", ftext)) | {ln.strip() for ln in ftext.splitlines() if re.fullmatch(r"\s*[a-h]\s*", ln)}
     cited = {m["panel"] for m in men if m["panel"]}
     cap_panels = set(re.findall(r"\(([a-h])\)", (fig or {}).get("caption", "")))
     for p in sorted(cited | cap_panels):
@@ -309,6 +328,16 @@ def check(main: pathlib.Path, label: str, figure: pathlib.Path) -> int:
             issues.append(f"正文或图注引用了面板 ({p})，图里没有画出 ({p}) 标签")
     for p in sorted(drawn - cited - cap_panels):
         notes.append(f"图里有面板 ({p})，正文和图注都没提到它")
+    order = []                                   # first-citation order of panels (references/figure-text.md section 4)
+    for m in sorted(men, key=lambda m: m["offset"]):
+        if m["panel"] and m["panel"] not in order:
+            order.append(m["panel"])
+    if order != sorted(order):
+        notes.append(f"正文首次引用面板的顺序是 {'、'.join(order)}，与面板字母顺序不一致：调整面板顺序或引用顺序")
+    if fig and men and min(m["offset"] for m in men) > fig["offset"] and men[0]["section"] != fig["section"]:
+        notes.append(f"图定义在「{fig['section']}」，第一次被引用却在后面的「{men[0]['section']}」：图可能出现在读者需要它之前")
+    if not men:
+        issues.append("正文没有引用这张图")
     for t in math_terms((fig or {}).get("caption", "")):
         plain = tex_to_glyphs(t)
         if len(norm(plain)) >= 2 and norm(plain) not in ft:

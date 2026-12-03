@@ -34,6 +34,16 @@
 - **配色**：Paul Tol 的 bright/vibrant/muted 方案与 Okabe–Ito 方案，均为色盲友好；不只靠颜色编码（colorblind LaTeX 包文档的提醒）。
 - **prose 技能的写作档案、patent-drafting 的受控进化**：见 learning.md 的借鉴说明。
 
+## 构图、层次与配色（第 7 轮，2026-12-03）
+
+- **Sivia**（exsinger-hub/Sivia，非商业许可）：读了 `fundamental-visual-grammar.md`、`overview-narrative.md`、`publication-aesthetic-review.md` 和知识库的案例记录。借了：一个主组织逻辑、每块区域回答一个问题、三档阅读层（第一眼 / 工作理解 / 技术细节）、留白必须有职能（分层、分组、连线通道、保护焦点）、反卡片墙检查、去标题灰度缩略图上判断层次、构图方案必须在轮廓上不同。它的案例图由图像生成模型画出，本技能只学组织方式，不用其图片和提示词。规则改写进 principles.md 5.10–5.11 和 concept-design.md。
+- **topconf-paper-figure-gallery**（qwdwqfwq，许可未声明，图片版权归原论文）：3452 张六个会议的 Figure 1，按设计感规则筛选；读了 METHODOLOGY 和 FigureForge 的分析提示词。借了：从多张参考图归纳"共同语法"而不是拿一张当母版、要量的字段（面板划分、每面板模块数、嵌套、实 / 虚边框数、连线数、三档线宽、四档字号、配色角色）。写进 reference-study.md 的共同语法卡。未复制任何图片或代码。
+- **显著性**：Bang Wong，Points of View: Salience，Nature Methods 7:773（2010）与 Salience to relevance，8:889（2011）；格式塔专栏 7:863、7:941（2010），未读原文。
+- **分层与分离**：Tufte，Envisioning Information（1990）"Layering and Separation"一章；本技能只用其主旨，引文未逐字核对。
+- **信号化的效果**：Richter、Scheiter、Eitel，Signaling text-picture relations in multimedia learning: A comprehensive meta-analysis，Educational Research Review 17:19–36（2016）：27 项研究、45 组比较、N = 2464，理解与迁移 r = 0.17，先验知识低者获益更多。
+- **插图与局部放大**：Jambor 等，Creating clear and informative image-based figures for scientific publications，PLoS Biology 19(3): e3001161（2021）。
+- **线宽分档**：ISO 128 工程制图的粗细线比例 2 : 1（按通行理解转述，未查标准原文）。
+
 ## 原版
 
 本技能由作者早先的 venue-paper-figure 技能重写而来（原版不随本库发布）。
@@ -41,3 +51,20 @@
 Type 3/缩放/线穿字/文字溢出检查、参考图指纹比较、画图档案；字号下限从 5.0 pt（下标 3.6 pt）提高到按会议设定；
 默认字体从 Segoe UI 改为 Arial（可移植、符合 Nature/IEEE 惯例）；配色从 Tailwind 色值改为色盲友好方案；
 领域部件保留并改写为 pt 单位（layer_stack、zoom_cone、lora、matrix_grid、stacked_cards、gate_track、code_card、图标）。
+
+## 词汇与素材的调研（第 6 轮）
+
+克隆后逐个读过实现，只借画法和命名，不复制代码：
+
+| 库 | 许可 | 借了什么 |
+|---|---|---|
+| circuitikz、schemdraw | LPPL 或 GPL（双许可）、MIT | 电路元件的比例、IEC 与 ANSI 两种电阻、源和地的画法、逻辑门外形 |
+| PetarV-/TikZ、PlotNeuralNet、NN-SVG、ml-visuals | MIT | LSTM（colah 布局）、注意力、卷积块的惯例画法 |
+| tikz-feynman | GPL-3.0（代码与文档） | 费米子、光子（波线）、胶子（螺线）、标量（虚线）传播子 |
+| SBOL Visual | CC BY 4.0 | 合成生物学元件符号，作为素材直接接入 |
+| drawio-libs | Apache-2.0 | 系统图（数据库、队列、处理器）的形状 |
+| smilesDrawer | MIT | 分子骨架的布局思路 |
+| Bioicons、Health Icons | 按图标 / CC0 | 作为素材接入，见 resources.md |
+
+图与文字搭配的文献依据（Kim et al. CHI 2021、Borkin et al. TVCG 2015、SciCap 系列、Mayer、Ainsworth 等）
+列在 figure-text.md 第 1 节，其中未核实的条目已标出。

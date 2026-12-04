@@ -47,7 +47,7 @@ glyph：低秩更新 Δ_k = B_k A_k
 图元：low-rank（catalog）　细节层级：L1
 语义：一个 d×d 的更新被约束为 d×r 与 r×d 的乘积
 几何：B 高 d、宽 r；A 高 r、宽 d；窄处宽 = r，按 r/d 比例夸大但不反转；与冻结权重 W 并联
-编码：颜色 = 第 k 个适配器的身份；填充浅色 = 可训练；W 灰色 = 冻结
+编码：槽颜色 = 槽身份；填充浅色 = 可训练；W 灰色 = 冻结
 允许的抽象：省略具体 d；不画数值
 不能出现：B·A 替换 W；窄处比宽处宽；格纹与真实行列无关
 代表性局部：一个放大到 4 倍的 glyph 渲染，作者确认后再用于整张图
@@ -80,7 +80,7 @@ glyph：低秩更新 Δ_k = B_k A_k
 `--license cc0` 只给免署名的；`glyphs.asset()` 放进图时会清洗成可编辑路径，`glyphs.write_credits()` 写出署名清单。
 Office 等级 `ok` 可以直接编辑，`approx` 要目检（渐变压成均色、裁切路径失效），`raster` / `unsafe` 不进可编辑图。
 
-组合是单元之上的一层：`vocabulary/compositions.json` 记 24 种常见组合，每种写明用途、读者任务、该用和不该用的场合、
+组合是单元之上的一层：`vocabulary/compositions.json` 记 29 种常见组合，每种写明用途、读者任务、该用和不该用的场合、
 单元、版式、阅读顺序、细节要求、变体、常见错误，以及图内文字、图注、正文各放什么（按 figure-text.md）。
 `vocab.py comp` 列出全部，`vocab.py comp <id>` 看一条。组合是起点：构图仍按 concept-design.md 并行出方案，
 只有作者选中的方案才落到组合上。

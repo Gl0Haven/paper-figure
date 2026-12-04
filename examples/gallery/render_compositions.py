@@ -127,6 +127,13 @@ def c2_signal_chain():
     G._raw(fig, G._arrowhead(x0 + 4 * (cw + 8) + cw - 12, wire_y, x0 + 4 * (cw + 8) + cw - 6, wire_y, ink, 3.4), x0 + 4 * (cw + 8) + cw - 12, wire_y - 2, 6, 4)
     entry = {"amplifier": 0.5 - 0.22 * 1.4 * 26 / (cw - 32), "mixer": 0.5 - 0.22 * 26 / (cw - 32),
              "filter-block": 0.5 - min(0.45, 26 * 0.9 / (cw - 32)) / 2, "adc": 0.5 - min(0.45, 26 * 0.9 / (cw - 32)) / 2}
+    # the five scopes are equivalent views of one signal, so they share one strip with hairline dividers
+    # (principles.md 5.13: a unified panel instead of a row of separate cards)
+    sw = 4 * (cw + 8) + cw
+    G._raw(fig, G._rect(x0, wy, sw, 56, "none", G._c(fig, "border"), fig.lw["frame"]), x0, wy, sw, 56)   # no fill: the zone wash runs through
+    line(fig, x0, wy + 28, x0 + sw, wy + 28, "hair", fig.lw["hair"])
+    for k in range(4):
+        line(fig, x0 + k * (cw + 8) + cw + 4, wy + 3, x0 + k * (cw + 8) + cw + 4, wy + 53, "hair", fig.lw["hair"])
     for k, (uid, name, f, lim) in enumerate(stages):
         x = x0 + k * (cw + 8)
         if uid == "antenna":   # mast foot sits on the wire; arcs on the incoming side
@@ -136,8 +143,6 @@ def c2_signal_chain():
             ex = x + 16 + (cw - 32) * entry[uid]
             G._raw(fig, G._arrowhead(ex - 5, wire_y, ex, wire_y, ink, 3.4), ex - 5, wire_y - 2, 5, 4, z=0.6)
         line(fig, x + cw / 2, by + 30, x + cw / 2, wy - 2, "hair", fig.lw["hair"], "1 1")
-        G._raw(fig, G._rect(x, wy, cw, 56, "#FFFFFF", G._c(fig, "border"), fig.lw["frame"]), x, wy, cw, 56)
-        line(fig, x, wy + 28, x + cw, wy + 28, "hair", fig.lw["hair"])
         if f is not None:
             curve(fig, x + 2, wy + 2, cw - 4, 52, f, 0, 0.5, -lim, lim, "a" if k != 3 else "b", fig.lw["module"], 600)
         else:  # ADC: 16 samples of the filtered signal, Fs = 32 Hz
@@ -367,7 +372,7 @@ def c7_threshold():
     for i in range(2):
         for j in range(2):
             v = cm[i][j] / max(max(r) for r in cm)
-            cell = mix(G._c(fig, "a"), "#FFFFFF", 1 - 0.75 * v)
+            cell = fig.seq("a", v)   # OKLab sequential ramp: equal count steps read as equal lightness steps
             G._raw(fig, G._rect(cx + j * cs, cy + i * cs, cs, cs, cell, "#FFFFFF", 1.0), cx, cy, 2 * cs, 2 * cs)
             fig.text(cx + j * cs + cs / 2, cy + i * cs + cs / 2, str(cm[i][j]), size="label", anchor="middle", valign="middle",
                      color="#FFFFFF" if contrast("#FFFFFF", cell) >= 4.5 else "ink", bg=cell)

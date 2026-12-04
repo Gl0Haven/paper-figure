@@ -45,6 +45,10 @@ Node 属性：`x y w h cx cy right bottom bbox`；方法 `port(side, frac)`（si
 
 - `src`/`dst`：节点、`node.port("s", 0.3)` 或坐标 `(x, y)`。不写 side 时按相对位置自动选。
 - `kind`：`main` 主干（墨色、最粗一档 `fig.lw["main"]` = 1.1 pt）、`data` 实线、`control` 虚线、`aux` 点线（灰）、`write` 虚线（强调色）、`leader` 引线（灰、最细一档，指向标签或放大区时配 `arrow="none"`）。
+- 间距尺度（principles.md 5.13）：`fig.sp = {xs 2, s 4, m 8, l 12, xl 20}` pt；组内 ≤ `m`，组间 ≥ `l`。
+- 顺序色（principles.md 5.12）：`fig.seq("a", t)` 在 OKLab 里固定色相、按 `t∈[0,1]` 等步改明度（0 近白，1 为满档，最深一档对白底 ≥ 3:1），
+  近白端降彩度；`fig.ramp("a", n)` 给 n 阶。热力图、混淆矩阵、计数格子用它，不用 `mix(..., "#FFFFFF", t)`（线性混白在亮端挤成一团）。
+- 调色板的 `edge` 档对白底至少 3:1：低于的源色（Tol 橙）会被最小幅度加深；有色文字用 `text` 档（≥ 4.5:1）。
 - 层次（principles.md 5.10）：`fig.lw = {main 1.1, focus 0.9, module 0.6, frame 0.4, hair 0.3}`；字号档 `size="head"`（`body`+1，配 `bold=True`）、`"label"`（`body`）、`"note"`（`floor` 档，配 `color="muted"`）。
 - `route`：`auto`（按两端朝向选 hvh / vhv / hv / vh）、`straight`、`curve`；`mid` 指定 hvh/vhv 中段位置；`via=[(x,y),...]` 手动折点。
   `curve` 是一条沿两端端口法向出入的三次曲线（`bend` 调弯曲程度，默认 0.45），用于汇入 ⊗ / ⊕ 的线，近邻架构图（ELDER、LoRAMoE）的常见画法；箭头按曲线末端切向落在边框上。曲线不参与跨线跳弧；导出 Office 时变成 25 点折线。
@@ -109,7 +113,10 @@ fig.lint()                                          # 打印 ERROR/WARN/INFO，�
 fig.export(out_dir / "overview", allow_raster=None) # 写 .svg/.pdf/.png；有 ERROR 拒绝导出，用过 fig.image() 时默认允许嵌入栅格
 ```
 
-导出后再跑 `qa_figure.py <fig.pdf> --venue <预设> --out <qa>`（混合构图加 `--allow-raster`），除了 `preview.png` / `gray.png` / `tiles/` 外会自动产出遮去全部文字的 `notext.png`，以及 `box_fill_colors` / `colored_area_pct` / `font_classes` 统计（见 critic.md）。
+`lint()` 除了重叠、越界、线穿字、字号下限、文字对比度之外，还报：同一排（列）兄弟元素间距"差一点相等"（0.05–1.5 pt）、
+圆角超过两档、承载含义的连线（`main / data / control / write`）对白底低于 3:1。
+
+导出后再跑 `qa_figure.py <fig.pdf> --venue <预设> --out <qa>`（混合构图加 `--allow-raster`），除了 `preview.png` / `gray.png` / `tiles/` 外会自动产出遮去全部文字的 `notext.png`，以及 `box_fill_colors` / `colored_area_pct` / `font_classes` / `hierarchy` / `contrast` 统计（见 critic.md）。`contrast` 按每段文字下方的实际底色计算（先去掉文字再取色），所以浅色面板上的灰字也会被判到。
 
 ## 可编辑 Office 版（`scripts/office_export.py`）
 

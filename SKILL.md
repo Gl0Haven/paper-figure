@@ -8,7 +8,7 @@ description: >-
   pure vector at exact column width with figkit (or hybrid: generated text-free modules plus vector text
   and connectors). Hard checks cover faithfulness, geometry and publication rules; design review checks
   hierarchy, containers and text dependence; neighbour comparison at print scale. Exports editable
-  .pptx / .vsdx. 206 computed units, 24 compositions, licensed icons; drafts captions. Keeps a per-author
+  .pptx / .vsdx. 206 computed units, 29 compositions, licensed icons; drafts captions. Keeps a per-author
   profile. Use for "画图 / 方法图 / 架构图 / 模型图 / 示意图 / Figure 1 / teaser / 主图创意 / 让图更直观 /
   图太丑 / 有 AI 味 / 改图 / 审图 / 学这几张图的风格 / 导出 PPT 或 Visio 可编辑版 / 这张图该画什么", and
   auditing any figure PDF. For chart code use nature-figure.
@@ -46,6 +46,8 @@ description: >-
 做全文图计划：每张图的局部读者任务、视觉贡献、与图注 / 正文 / 其他图的分工；用删除、替换、位置、重叠、理解五个检验决定留、拆、并、换、删。
 不规定图的数量；不是每张图都要呈现证据。总览图和 teaser 先框定论文带来的新东西。
 同时按 [figure-text.md](references/figure-text.md) 定图内文字、图注、正文引用句各放什么（第 2 节），术语和符号四处同名（第 5 节）。
+项目已有图语料画像（`figcorpus/profile.md`、`figure_programme.md`）时，把它当目标会议的默认编排和审稿人预期；没有、而作者想按领域惯例来时，
+用 `lit-scout` 图语料支线建一个（[reference-study.md](references/reference-study.md) 第 6 节）。
 
 **2. 读懂这张图。** 按 [requirements.md](references/requirements.md)：
 - `paper_context.py scan <main.tex> --label <fig:x>`（PDF / Markdown 用 `--fig N`）拿到提及段落、面板、图注、符号表；再读摘要、贡献、方法节。
@@ -59,7 +61,7 @@ description: >-
 （主角、主空间轴、核心关系编码三项里至少两项不同）；草图可以是文字线框、手绘、代码低保真图，或图像生成模型的候选
 （[generative-design.md](references/generative-design.md)：先探测宿主有没有生图能力，没有就不伪造）。这些都只是构图参考，不是科学来源。
 与近邻主图按印刷比例并排，作者选；选中和被否的方案都记理由。
-组合库 `scripts/vocab.py comp` 有 24 种常见组合（单元、版式、阅读顺序、细节要求、常见错误、图文分工），8 种有成品（`examples/gallery/compositions/`），只当起点，不套模板。
+组合库 `scripts/vocab.py comp` 有 29 种常见组合（单元、版式、阅读顺序、细节要求、常见错误、图文分工），8 种有成品（`examples/gallery/compositions/`），只当起点，不套模板。
 
 **5. Design Spec、glyph 规格、Implementation Plan。** Design Spec（requirements.md 第 7 节）只写科学对象、关系、空间组织、视觉映射、阅读顺序、
 层级和抽象边界，每个对象注明语义层与几何来源（[vocabulary.md](references/vocabulary.md) 第 2 节）；不出现绘图库 API。
@@ -74,7 +76,7 @@ description: >-
 **7. 检查。** 按 [critic.md](references/critic.md)：
 - 硬检查（L1、L2，必须过）：`qa_figure.py`、`paper_context.py check`、对照方法节逐项核忠实性。
 - 图文搭配：figure-text.md 第 7 节核对；交付时附图注草稿（标题句写结论或机制）和正文引用句。
-- 设计审查（C，不打分）：换主题、去容器、去文字（`notext.png`）、层级（`squint.png` 和 `hierarchy` 报告的线宽档、文字档、最大空白块，principles.md 5.10–5.11）、冗余、科学特异性、颗粒度与保真度分开看；局部改还是回到第 4 步重新构图。
+- 设计审查（C，不打分）：换主题、去容器、去文字（`notext.png`）、层级（`squint.png` 和 `hierarchy` 报告的线宽档、文字档、最大空白块，principles.md 5.10–5.11）、冗余、科学特异性、颗粒度与保真度分开看、配色角色（全文一色一义、对比度，`contrast` 报告，5.12）、再删一个配件；局部改还是回到第 4 步重新构图。
 - 设计与实现一致（C2）；修订守住设计记录（C3）。
 - 裁切图和论文版面都要看（D）：连同图注和周围正文；与其他图是否互补、不重复。同比例对照用 `board.py --true-size`。
 
@@ -92,17 +94,18 @@ description: >-
 ## 文件
 
 - `scripts/figkit.py`：画布、节点、端口连线、数学文字、科学对象图元（向量、矩阵、低秩、token 序列、分布、协方差椭圆、离散分布柱、波形、图结构）、混合模块嵌入、lint、导出。
-- `scripts/vocab.py` + `vocabulary/catalog.json`：可检索的科学视觉图元目录（217 条：语义、编码、几何约束、三级细节、常见误画）；`vocab.py comp` 查 `vocabulary/compositions.json` 的 24 种组合。
+- `scripts/vocab.py` + `vocabulary/catalog.json`：可检索的科学视觉图元目录（217 条：语义、编码、几何约束、三级细节、常见误画）；`vocab.py comp` 查 `vocabulary/compositions.json` 的 29 种组合。
 - `scripts/glyphs.py`：206 个计算单元（数学、统计、神经网络、信号、电路、物理、化学生物、系统、视觉、结构、标注）和 `asset()` / `write_credits()`。
 - `scripts/assets.py` + `scripts/svgclean.py` + `vocabulary/assets_index.json`：Bioicons、Health Icons、SBOL Visual 的取回、索引（4456 个，含许可与 Office 等级）、检索、样张；第三方 SVG 清洗成可编辑路径。
 - `examples/gallery/`：单元总览、素材样张、8 张组合成品及其图注与引用句示范（`compositions/README.md`）。
 - `scripts/qa_figure.py`：任意 PDF 的成品检查、分块渲染、灰度图和去字图（`notext.png`）。
 - `scripts/paper_context.py`：从论文抽取图的需求证据；`list` 给出全文图清单与引用位置；`check` 核对图与正文、图注一致。
 - `scripts/fingerprint.py`、`scripts/board.py`：比例指纹；同比例对照板。
+- `scripts/corpus.py`：图语料（一批论文 PDF）→ 每张图的职责、信息内容、图注形式与正文引用，汇成领域画像 `profile.md`；论文由 `lit-scout` 图语料支线取得（reference-study 第 6 节）。
 - `scripts/profile.py`：画图档案（规则、观察、缺陷、构图决定、参考图）。
 - `scripts/office_export.py`：可编辑 PowerPoint / Visio 导出与回读偏差检查。
 - `examples/`：`demo_method.py`、`smoke_primitives.py`；`examples/cases/`：跨领域案例（文字构图 + `render_cases.py` 渲染的可编辑矢量图、glyph 规格与设计记录）。
 - `references/`：manuscript（论文里的图）、figure-text（图、图注、正文怎样分工，有文献依据）、requirements（简报、证据、抽象、Design Spec、glyph、Implementation Plan、设计记录）、
   concept-design（宏观构图）、vocabulary（图元、语义层、glyph 规格）、generative-design（图像模型、宏观—微观、宿主探测）、
-  principles（规则分级与设计启发）、critic（检查与审查）、reference-study（读懂参考图）、resources（素材来源与许可）、
+  principles（规则分级与设计启发）、critic（检查与审查）、reference-study（读懂参考图、批量学图语料）、resources（素材来源与许可）、
   archetypes、figkit-api、learning、data-plots、venues、sources。

@@ -44,6 +44,24 @@
 - **插图与局部放大**：Jambor 等，Creating clear and informative image-based figures for scientific publications，PLoS Biology 19(3): e3001161（2021）。
 - **线宽分档**：ISO 128 工程制图的粗细线比例 2 : 1（按通行理解转述，未查标准原文）。
 
+## 配色与排版：Apple 风格设计技能及同类（第 8 轮，2026-12-04）
+
+下载到会话临时目录、只读未执行；只借规则的意思，不复制文字和代码。
+
+- **dickwu/apple-design-skill**（MIT）：一种颜色一个含义；把大胆用在一处（一个签名元素）；交付前再删一个配件；
+  "换一个产品你会不会给出同样的方案"——会，就是默认值；用数字而不是形容词描述设计。写进 principles.md 5.12、critic.md C 节 9–10。
+- **Apple Human Interface Guidelines**（Charts、Charting data、Color、Typography、Layout 页面，2026-12 读取）：数据最显眼；熟悉的刻度序列；
+  单位移到坐标轴标题；相邻色块之间加分隔；不只靠颜色传达信息；少用字族，用字重、字号、颜色分层次；按重要性排序、用对齐和缩进表达层级、用留白分组；
+  左边线对齐。写进 principles.md 5.12–5.13、data-plots.md 3b。
+- **pbakaus/impeccable**（Apache-2.0）的 colorize、typeset、layout、quieter、critique 规则：颜色是角色不是色板；最强的颜色占一块而不是撒点缀；
+  灰字不写在彩色底上，用该色相的深色；顺序色在 OKLCH 里改明度、近白近黑时降彩度；非文字图形 3:1；数据要有明度或形状差；
+  相邻字号太近就分不出职能；间距取自一个尺度、松紧交替形成节奏；先邻近后容器；眯眼测试；"generic quiet"（灰字、白底、单一字重、一排同样的卡片）也是默认值。
+- **naplesblue/apple-design-skill**（许可未声明，只参考思路）：统一面板加 hair 分隔线代替一排碎卡片；层次来自字重加字号加灰阶，颜色只做强调；
+  圆角只用几档、不发明中间值；先加粗再放大；同一时刻只用一个强调色。
+- **WCAG 2.2**：1.4.3 文字对比度 4.5:1、1.4.11 非文字对比度 3:1（相对亮度公式按标准实现）。
+- **OKLab**：Björn Ottosson，A perceptual color space for image processing（2020，博客发布）；`figkit.seq()` 按其公式在 OKLab 里插值。
+- **实例**：本作者一篇在投论文的 7 张图（2026-12-04 核查，记录在作者的项目笔记里）。
+
 ## 原版
 
 本技能由作者早先的 venue-paper-figure 技能重写而来（原版不随本库发布）。

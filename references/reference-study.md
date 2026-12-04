@@ -98,3 +98,50 @@ python $FP measure ref.pdf --page 4 --caption "Figure 2" --out refs/wise_fig2.js
 - 不要从参考图复制配色值、图标、版式到像素级相似。借的是做法，部件从自己的机制里来，不照猫画虎。
 - 不要因为参考图里有某个部件就加上它。每个部件都要回答"它支撑我们的哪一句话"。
 - 不要在参考图检索上花掉大部分时间。项目 A（principles.md 第 1 节）的教训是：18 篇的档案不如 5 篇加指纹比较有用。
+
+## 6. 批量学：图语料（一个方向做一次，全文复用）
+
+第 1–4 节针对一张图挑 3–6 张参考；这一节回答另一类问题：这个方向的论文整体上怎么用图。
+它一个方向做一次，结果存在项目里，之后这个项目每张图的需求、构思和图注都可以引用。和第 5 节的提醒不矛盾：语料的价值在统计和编码，不在于参考图多。
+
+**取得语料。** 用 `lit-scout` 的图语料支线（lit-scout `references/figure-corpus.md`）：按同题、同机制、同图职责、标杆四个圈检索，验证后只取开放获取 PDF。
+已有 PDF 时直接用：
+
+```bash
+PF=~/.claude/skills/paper-figure/scripts
+python $PF/corpus.py build <pdf 目录> --out figcorpus --meta figcorpus.json --crops   # 每张图一条记录
+python $PF/corpus.py profile figcorpus/figures.jsonl                                  # 领域画像 profile.md
+python $PF/corpus.py context figcorpus/figures.jsonl --id <论文> --fig 3               # 一张图的图注 + 全部引用句
+```
+
+**机器能量的**（`build` 自动给出，启发式，需要抽查）：
+
+| 维度 | 字段 | 含义 |
+|---|---|---|
+| 图的编排 | `n_figs_main`、`pos_frac`、`role_sequence_auto`、图 1 是否在第 1 页 / 摘要之上 / 通栏 | 一篇论文放几张图、按什么顺序、方法图和结果图各在哪里 |
+| 信息内容 | `words_in_fig`、`panel_tags`、`kind`（diagram / plot / raster / mixed）、`numeric_frac`、`raster_frac` | 图里装多少文字、几个面板、是示意还是数据 |
+| 图注 | `cap_words`、`cap_title_form`（首句是结论还是名词短语）、`cap_reading_cues`（左右、颜色、线型等读图提示）、`cap_has_math` | 图注承担多少解释 |
+| 图文分工 | `n_mentions`、`first_mention_delta`（提及页减图页，≤ 0 为先提后见）、`mention_parenthetical`、`mention_quantitative`、`panels_cited`、`mention_sections`、`cap_mention_overlap` | 正文引几次、在哪一节引、是带数值的解读还是括号指路、图注和引用句重复多少 |
+| 职责（粗猜） | `role_auto`：teaser / method / data / concept / results / analysis / qualitative / appendix | 按图注首句关键词、位置和内容猜；2026-12 调研里另抽 24 张目测核对，results 与 analysis 合并计约 20/24 一致，错在实验装置、数据采集类图。`profile` 每次按存下的字段重算，改了规则不必重新抽取 |
+
+**需要人或代理编码的。** 先看 `profile.md` 第 4 节的精读候选和 `crops/`，对每个角色至少 5 张、总数不少于 30 张做编码，写进 `codes.tsv`
+（制表符分隔：`id`、`fig`、`role`、`note`），再跑 `profile --codes codes.tsv` 用编码覆盖 `role_auto`。`note` 里按下面几项写短语，不写评价：
+
+| 项 | 记什么 |
+|---|---|
+| 职责 | 这张图在论证里干什么：定问题、给直觉、讲机制、给主证据、做诊断、展示样例；同一角色在不同论文里职责可能不同 |
+| 读图入口 | 读者第一眼落在哪里（最大的对象、唯一的强调色、左上角的编号） |
+| 抽象层级 | 具体例子（真实输入输出）、半抽象（带例子的示意）、纯示意 |
+| 对比结构 | 有没有对照：并排、叠加、前后、同一坐标里的基线；基线放在哪 |
+| 证据形态 | 单次运行、多种子带误差、汇总统计、定性样例 |
+| 跨图一致 | 同一对象在不同图里是否同色、同名、同形；颜色在全文里是否有固定含义 |
+| 图与图注 | 只看图和图注能不能读懂；图注补了图里没有的什么（编码、条件、结论） |
+| 图与正文 | 正文引用时在说什么：指路、解读数值、给出结论、解释反常 |
+
+**变成约束。** 写进项目 `figure_programme.md`（或 Design Spec 的"领域做法"）的，只能是在编码子集里反复出现、并且和机器统计方向一致的做法。
+每条附支撑的论文 id 和张数，例如
+"方法图 9 张里 7 张通栏、图注首句是名词短语、正文在方法节第一段引用一次"。它是构思时的默认值和审稿人预期，不是必须照做的骨架；
+和第 4 节一样，只在一两篇里出现的不算规律。语料按会议、年份或 `ring` 分层后差别大时，按目标会议那一层取默认值。
+
+**边界。** 启发式字段在两栏排版、跨页图、侧边图注上会量错；`kind=raster` 只说明图以位图嵌入，很多曲线图也是位图；结论以编码子集为准，机器统计只用来看分布和挑候选。
+PDF 和裁切图只在本地学习，不进公开仓库，不发给外部服务。

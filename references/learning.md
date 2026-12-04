@@ -64,7 +64,7 @@ python profile.py defect --same D1 --example "fig3 5.2pt"
 作者接受或否掉一个构图时，记构图决定，理由比结果重要：
 
 ```bash
-python profile.py composition --fig "Fig.1 构图 A" --drive object --status rejected   --reason "输入序列做主角，看不出新模块装在哪一层" --scope method/acl/composition/model-editing
+python profile.py composition --fig "Fig.1 构图 A" --drive object --status rejected   --reason "程序条做主角看不出补丁装在哪一层" --scope method/acl/composition/model-editing
 ```
 
 

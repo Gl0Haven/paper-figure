@@ -10,7 +10,7 @@ What it checks
   WARN   width differs from the column (fonts get rescaled), raster images, text crossed by
          a drawn line, text spilling out of the rectangle it sits in, > 4 accent hue families,
          a single line-weight or type tier, an empty block over 15% of the content area
-  INFO   effective font range, word count and density, colour count, stroke widths, hierarchy
+  INFO   effective font range, word count and density, colour count, stroke widths, hierarchy, contrast
          (line-weight tiers, type tiers, largest empty block, occupied share)
 
 Renders (when --out is given): preview.png (300 dpi), gray.png (grayscale), notext.png (text removed),
@@ -221,6 +221,70 @@ def hierarchy(page, spans, scale: float, out: pathlib.Path | None) -> dict:
     return res
 
 
+def _rel_lum(rgb) -> float:
+    def ch(v: float) -> float:
+        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = (ch(v) for v in rgb)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _ratio(c1, c2) -> float:
+    a, b = sorted((_rel_lum(c1), _rel_lum(c2)), reverse=True)
+    return (a + 0.05) / (b + 0.05)
+
+
+def contrast_report(pdf: pathlib.Path, page, spans, scale: float) -> dict:
+    """WCAG contrast at print scale (principles.md 5.12). Text: each span against the mean colour under it in a
+    text-free render (so text on a tinted panel is judged on that panel); 4.5:1 for text (1.4.3). Strokes: drawn
+    lines >= 0.7 pt at print size that are neither white separators nor near-white grid (contrast 1.3-3 on white),
+    i.e. visible marks that fall short of 3:1 (1.4.11)."""
+    doc = fitz.open(pdf)
+    pg = doc[0]
+    pg.add_redact_annot(pg.rect, fill=False)
+    pg.apply_redactions(images=fitz.PDF_REDACT_IMAGE_NONE, graphics=fitz.PDF_REDACT_LINE_ART_NONE)
+    dpi = 100
+    pix = pg.get_pixmap(dpi=dpi, alpha=False)
+    doc.close()
+    k = dpi / 72.0
+    low, total, examples = 0, 0, {}
+    for sp in spans:
+        n = len(sp["text"].strip())
+        if not n:
+            continue
+        total += n
+        c = sp["color"]
+        fg = (((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255)
+        x0, y0, x1, y1 = sp["bbox"]
+        acc, cnt = [0.0, 0.0, 0.0], 0
+        for yy in range(max(0, int(y0 * k)), min(pix.height, int(y1 * k) + 1)):
+            for xx in range(max(0, int(x0 * k)), min(pix.width, int(x1 * k) + 1)):
+                px = pix.pixel(xx, yy)
+                for i in range(3):
+                    acc[i] += px[i] / 255
+                cnt += 1
+        bg = tuple(v / cnt for v in acc) if cnt else (1.0, 1.0, 1.0)
+        r = _ratio(fg, bg)
+        if r < 4.5:
+            low += n
+            key = f"#{c:06x}"
+            if key not in examples or r < examples[key][0]:
+                examples[key] = (round(r, 2), sp["text"].strip()[:24])
+    faint = {}
+    for d in page.get_drawings():
+        col, w = d.get("color"), d.get("width")
+        if col is None or not w or w * scale < 0.7:
+            continue
+        r = _ratio(col, (1.0, 1.0, 1.0))
+        if 1.3 <= r < 3.0:
+            key = "#%02x%02x%02x" % tuple(round(v * 255) for v in col[:3])
+            faint[key] = (round(r, 2), faint.get(key, (0, 0))[1] + 1)
+    worst = sorted(examples.items(), key=lambda kv: kv[1][0])[:4]
+    return {"low_text_pct": round(100 * low / max(total, 1), 1),
+            "low_text_examples": [f"{k} {v[0]}:1 {v[1]!r}" for k, v in worst],
+            "faint_marks": [f"{k} {v[0]}:1 x{v[1]}" for k, v in sorted(faint.items(), key=lambda kv: kv[1][0])[:4]],
+            "faint_mark_count": sum(v[1] for v in faint.values())}
+
+
 def audit(pdf: pathlib.Path, venue: str | None, out: pathlib.Path | None, allow_raster: bool,
           floor: float | None, target_w_in: float | None) -> dict:
     doc = fitz.open(pdf)
@@ -426,6 +490,16 @@ def audit(pdf: pathlib.Path, venue: str | None, out: pathlib.Path | None, allow_
         x, y, w, h = hier["largest_empty_box_pt"]
         W(f"an empty block of {hier['largest_empty_pct_of_hull']}% of the content area at x={x} y={y} w={w} h={h} pt; "
           f"give the whitespace a job (separation, focal protection, connector lane) or recompose (principles.md 5.8)")
+
+    con = contrast_report(pdf, page, spans, scale)
+    res["info"]["contrast"] = con
+    if con["low_text_pct"] >= 10.0:
+        W(f"{con['low_text_pct']}% of characters below 4.5:1 against their background "
+          f"({'; '.join(con['low_text_examples'])}); write coloured labels in the darker shade of their hue, "
+          f"and no grey text on a tint (principles.md 5.12)")
+    if con["faint_mark_count"]:
+        W(f"{con['faint_mark_count']} drawn line(s) >= 0.7 pt below 3:1 on white ({'; '.join(con['faint_marks'])}); "
+          f"meaning-bearing marks need 3:1, grid and frames should be thinner (principles.md 5.12)")
 
     if out:
         page.get_pixmap(dpi=300, alpha=False).save(out / "preview.png")

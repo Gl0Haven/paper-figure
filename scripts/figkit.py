@@ -92,6 +92,58 @@ def contrast(c1: str, c2: str) -> float:
     return (l1 + 0.05) / (l2 + 0.05)
 
 
+def _oklab(c: str) -> tuple[float, float, float]:
+    """sRGB hex -> OKLab (Ottosson 2020)."""
+    def lin(v: float) -> float:
+        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+    r, g, b = (lin(v) for v in _hex(c))
+    l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3)
+    m = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) ** (1 / 3)
+    s_ = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3)
+    return (0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s_,
+            1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s_,
+            0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s_)
+
+
+def _oklab_rgb(L: float, a: float, b: float) -> tuple[float, float, float]:
+    """OKLab -> sRGB in [0,1] (may fall outside the gamut; caller checks)."""
+    l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+    m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+    s_ = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3
+    lin = (4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s_,
+           -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s_,
+           -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s_)
+    def enc(v: float) -> float:
+        return 12.92 * v if v <= 0.0031308 else 1.055 * max(v, 0.0) ** (1 / 2.4) - 0.055
+    return tuple(enc(v) for v in lin)  # type: ignore[return-value]
+
+
+def seq(color: str, t: float, *, light: float = 0.965, dark: float | None = None) -> str:
+    """Perceptually even sequential tint of one hue (principles.md 5.12): t=0 near-white, t=1 the full step.
+
+    Interpolates in OKLCh with the hue fixed: lightness goes linearly from `light` to `dark` (default: the
+    colour's own lightness, capped at 0.55 so the top step carries marks at >= 3:1 on white); chroma rises from
+    12% of the colour's chroma near white to 100%, so light steps are not neon. Out-of-gamut steps lose chroma
+    until they fit, never lightness, so equal t-steps stay equal lightness steps."""
+    t = min(max(float(t), 0.0), 1.0)
+    L1, a1, b1 = _oklab(color)
+    C1, H = math.hypot(a1, b1), math.atan2(b1, a1)
+    L_end = min(L1, 0.55) if dark is None else dark
+    L = light + (L_end - light) * t
+    C = C1 * (0.12 + 0.88 * t ** 0.8)
+    for _ in range(40):
+        rgb = _oklab_rgb(L, C * math.cos(H), C * math.sin(H))
+        if all(-1e-4 <= v <= 1 + 1e-4 for v in rgb):
+            return _to_hex(rgb)
+        C *= 0.92
+    return _to_hex(_oklab_rgb(L, 0.0, 0.0))
+
+
+def ramp(color: str, n: int, **kw) -> list[str]:
+    """n equal steps of seq() from the lightest to the full step (n >= 2)."""
+    return [seq(color, i / (n - 1), **kw) for i in range(n)]
+
+
 def _text_shade(edge: str, target: float = 4.5) -> str:
     """the lightest darkening of `edge` that reaches `target` contrast on white (same hue), for small coloured text"""
     for k in range(0, 41):
@@ -102,13 +154,16 @@ def _text_shade(edge: str, target: float = 4.5) -> str:
 
 
 def _accent(edge: str) -> dict[str, str]:
+    # the edge draws meaning-bearing marks, so it must reach 3:1 on white (WCAG 1.4.11; principles.md 5.12);
+    # a lighter source colour (Tol orange #EE7733 is 2.87:1) is darkened just enough, hue unchanged
+    edge = _text_shade(edge, 3.0) if contrast(edge, "#FFFFFF") < 3.0 else edge
     return {"edge": edge, "fill": mix(edge, "#FFFFFF", 0.80), "soft": mix(edge, "#FFFFFF", 0.91),
             "dark": mix(edge, "#000000", 0.38), "text": _text_shade(edge)}
 
 
 _NEUTRAL = {
     "ink": "#1A1A1A", "body": "#3A3A3A", "muted": "#6B6B6B", "line": "#404040",
-    "border": "#8F8F8F", "hair": "#C8C8C8", "frozen_fill": "#EDEDED", "frozen_edge": "#9E9E9E",
+    "border": "#8F8F8F", "hair": "#C8C8C8", "frozen_fill": "#EDEDED", "frozen_edge": "#949494",
     "panel_fill": "#FAFAFA", "panel_edge": "#D2D2D2", "white": "#FFFFFF",
 }
 
@@ -533,6 +588,7 @@ class Connector:
     bend: float = 0.45
     pts: list = field(default_factory=list)
     ctrl: tuple | None = None      # cubic control points (a, c1, c2, b) when route == "curve"
+    kind: str = "data"
 
 
 # --------------------------------------------------------------------------------------
@@ -578,12 +634,21 @@ class Figure:
         # line-weight tiers in pt (principles.md 5.10): neighbouring tiers differ by >= 1.6x so they read apart
         # at print size; ISO 128 drawing practice uses the same idea with a 2:1 thick:thin ratio
         self.lw = {"main": 1.1, "focus": 0.9, "module": 0.6, "frame": 0.4, "hair": 0.3}
+        # spacing scale in pt (principles.md 5.13): within a group <= m, between groups >= l
+        self.sp = {"xs": 2.0, "s": 4.0, "m": 8.0, "l": 12.0, "xl": 20.0}
 
     def text_width(self, text: str, size: float, *, fam: str = "sans", bold: bool = False,
                    italic: bool = False) -> float:
         return text_width(text, size, fam=fam, bold=bold, italic=italic, text_font=self.text_font)
 
     # ---- helpers ----------------------------------------------------------------
+    def seq(self, color: str, t: float, **kw) -> str:
+        """OKLab sequential tint of a palette colour or hex (see module-level seq)."""
+        return seq(self.color(color), t, **kw)
+
+    def ramp(self, color: str, n: int, **kw) -> list[str]:
+        return ramp(self.color(color), n, **kw)
+
     def _sz(self, size: float | str) -> float:
         return self.size[size] if isinstance(size, str) else float(size)
 
@@ -793,7 +858,7 @@ class Figure:
             label_color = mix(col, "#000000", 0.35)   # accent wires get a darker label for legibility
         c = Connector(src, dst, src_side, dst_side, route, list(via), col, width or w0, dash, arrow, hop, corner,
                       label, label_at, label_side, self._sz(label_size), self.color(label_color) if label_color else col,
-                      src_frac, dst_frac, mid, snap=snap, name=name, bend=bend)
+                      src_frac, dst_frac, mid, snap=snap, name=name, bend=bend, kind=kind)
         self.conns.append(c)
         return c
 
@@ -1316,6 +1381,34 @@ class Figure:
                     if 0.05 < d < 1.5 and (a.name, b.name, k) not in seen:
                         seen.add((a.name, b.name, k))
                         Wn(f"near-aligned {k} ({d:.2f}pt): {a.name or a.bbox} / {b.name or b.bbox} - snap or offset clearly")
+        # 6b rhythm: siblings in one row (or column) whose gaps are nearly but not exactly equal
+        for axis in ("x", "y"):
+            lanes: list[list[Node]] = []
+            for n in sorted(cand, key=(lambda n: n.cy) if axis == "x" else (lambda n: n.cx)):
+                key = n.cy if axis == "x" else n.cx
+                if lanes and abs((lanes[-1][0].cy if axis == "x" else lanes[-1][0].cx) - key) < 0.6:
+                    lanes[-1].append(n)
+                else:
+                    lanes.append([n])
+            for lane in lanes:
+                if len(lane) < 3:
+                    continue
+                lane.sort(key=(lambda n: n.x) if axis == "x" else (lambda n: n.y))
+                gaps = [(b.x - a.right) if axis == "x" else (b.y - a.bottom) for a, b in zip(lane, lane[1:])]
+                gaps = [g for g in gaps if g > 0]
+                odd = [(g1, g2) for g1, g2 in zip(gaps, gaps[1:]) if 0.05 < abs(g1 - g2) < 1.5]
+                if odd:
+                    Wn(f"uneven rhythm in a {'row' if axis == 'x' else 'column'} of {len(lane)} ({', '.join(n.name or '?' for n in lane[:4])}): "
+                       f"gaps {', '.join(f'{g:.1f}' for g in gaps)}pt nearly equal - make them equal (fig.sp) or clearly different")
+        # 6c radius tiers
+        radii = {round(n.rx, 1) for n in boxes if (n.stroke or n.fill) and n.w > 4 and n.h > 4}
+        if len(radii) > 2:
+            Wn(f"{len(radii)} corner radii {sorted(radii)}pt; keep to two tiers (principles.md 5.13)")
+        # 7b non-text contrast: meaning-bearing wires >= 3:1 on white (WCAG 1.4.11)
+        faint = [c for c in self.conns if c.kind in ("main", "data", "control", "write") and contrast(c.color, "#FFFFFF") < 3.0]
+        if faint:
+            Wn(f"{len(faint)} meaning-bearing wire(s) below 3:1 on white (e.g. {faint[0].color} "
+               f"{contrast(faint[0].color, '#FFFFFF'):.1f}:1); use the palette's edge or dark step, or kind='aux'/'leader'")
         # 7 contrast
         for t in self.texts:
             cont = [n for n in self.nodes if n.fill and inside(t.bbox, n.bbox, tol=0.5)]

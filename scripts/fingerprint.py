@@ -97,12 +97,18 @@ def find_caption_clip(page: fitz.Page, label: str) -> fitz.Rect:
         same_col = b["bbox"][2] > cap["bbox"][0] and b["bbox"][0] < cap["bbox"][2]
         if same_col and len(b["lines"]) >= 2 and sizes and statistics.median(sizes) >= bs - 0.6 and width > page.rect.width * 0.35:
             top = max(top, b["bbox"][3])
+    # running header ("Preprint. Under review", venue line) sits in the top margin; never part of a figure
+    for b in blocks:
+        if len(b["lines"]) <= 2 and b["bbox"][3] < page.rect.height * 0.085 and b["bbox"][3] < cy0:
+            top = max(top, b["bbox"][3] + 2)
     band = fitz.Rect(0, top + 1, page.rect.width, cy0 - 1)
     cx0, cx1 = cap["bbox"][0], cap["bbox"][2]
     if cx1 - cx0 < page.rect.width * 0.5:           # one-column figure: stay inside the caption's column
         band = fitz.Rect(max(cx0 - 6, 0), band.y0, min(cx1 + 6, page.rect.width), band.y1)
     rs = []
     for d in page.get_drawings():
+        if d.get("color") is None and d.get("fill") is not None and min(d["fill"][:3]) > 0.985:
+            continue  # invisible white backing rectangles would stretch the region to the page edge
         r = d["rect"] & band
         if not r.is_empty and r.width * r.height < band.width * band.height * 0.98:  # skip page-size backgrounds
             rs.append(r)
@@ -119,7 +125,22 @@ def find_caption_clip(page: fitz.Page, label: str) -> fitz.Rect:
     u = rs[0]
     for r in rs[1:]:
         u |= r
-    return fitz.Rect(max(u.x0 - 1, 0), max(u.y0 - 1, band.y0), min(u.x1 + 1, page.rect.width), min(u.y1 + 1, band.y1))
+    u = fitz.Rect(max(u.x0 - 1, 0), max(u.y0 - 1, band.y0), min(u.x1 + 1, page.rect.width), min(u.y1 + 1, band.y1))
+    return _ink_bbox(page, u)
+
+
+def _ink_bbox(page: fitz.Page, r: fitz.Rect, dpi: int = 72) -> fitz.Rect:
+    """Shrink r to the rendered non-white pixels: drawing rects are reported before clipping, so a clipped
+    background shape can claim the whole page width."""
+    pix = page.get_pixmap(dpi=dpi, clip=r, alpha=False, colorspace=fitz.csGRAY)
+    w, h, buf = pix.width, pix.height, pix.samples
+    cols = [x for x in range(w) if any(buf[y * w + x] < 245 for y in range(0, h))]
+    rows = [y for y in range(h) if any(buf[y * w + x] < 245 for x in range(0, w))]
+    if not cols or not rows:
+        return r
+    k = 72.0 / dpi
+    return fitz.Rect(max(r.x0 + cols[0] * k - 1, r.x0), max(r.y0 + rows[0] * k - 1, r.y0),
+                     min(r.x0 + (cols[-1] + 1) * k + 1, r.x1), min(r.y0 + (rows[-1] + 1) * k + 1, r.y1))
 
 
 def pixel_stats(pix: fitz.Pixmap) -> dict:

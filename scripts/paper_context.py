@@ -86,7 +86,7 @@ def braced(s: str, start: int) -> tuple[str, int]:
 
 def detex(s: str) -> str:
     s = re.sub(r"\\(?:begin|end)\{[^}]*\}|\\item\b", " ", s)
-    s = re.sub(r"\\(\w+)\{\}", r"\\\1", s)   # \privlib{} -> \privlib
+    s = re.sub(r"\\(\w+)\{\}", r"\\\1", s)   # \mymacro{} -> \mymacro
     s = re.sub(r"\\(?:emph|textbf|textit|texttt|textsc|mathrm|text)\{([^{}]*)\}", r"\1", s)
     s = re.sub(r"\\(?:cite[tp]?|citep|citet)\{[^}]*\}", "[cite]", s)
     s = s.replace("~", " ")

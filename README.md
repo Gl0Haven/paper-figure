@@ -119,4 +119,4 @@ profile-template/   画图档案的空模板
 
 ## 许可
 
-MIT，见 [LICENSE](LICENSE)。
+本项目原创部分采用 [MITNC-1.0](LICENSE)（MIT + NO CLAUDE）。第三方材料保留各自的许可与署名。
